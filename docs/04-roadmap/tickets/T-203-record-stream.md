@@ -22,3 +22,6 @@
 - [ ] 5 秒録ると、`recording.webm` と `audio.wav` ができる。録画の長さは 5 ± 0.5 秒 (TC-203-01)
 - [ ] `recording.webm` を T-102 の `probe` で読め、映像と音声の両方がある (TC-203-02)
 - [ ] `compare(master, recording.webm)` が (`master` プロファイルで) エラーなく動く。得られた数値は [実測ログ](../../03-research/experiments.md) に、次の番号で追記する (TC-203-03)
+
+## メモ
+MediaRecorder の webm は duration を持たず、`probe` の `durationSec` が 0 になる ([E16](../../03-research/experiments.md))。`recordStream` は録画を `ffmpeg -c copy` で詰め直して duration を持たせる (`probe` は変えない)。ffmpeg の呼び出しは `src/analyze/ffmpeg.ts` に集約する決まりなので、詰め直しの置き場所と、層の依存 (capture から analyze を呼んでよいか) は、着手時に決めて確認する。

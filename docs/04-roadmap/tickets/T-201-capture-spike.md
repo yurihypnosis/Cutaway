@@ -1,7 +1,7 @@
 # T-201 captureStream / canvas の可否スパイク
 
 - フェーズ: P2
-- 状態: todo
+- 状態: done
 - 依存: T-101
 - 要件: FR-12
 - ADR: ADR-0003
@@ -16,11 +16,10 @@
 ケース定義: [p2-p6-outline.md](../../02-architecture/test-cases/p2-p6-outline.md#t-201-capture-spike) の T-201。テストファイル: `tests/web/capture-spike.spec.ts`。ケースは `it.todo` (Playwright は `test.fixme`) として定義済み。着手時に実テストへ置き換える。
 
 ## 受け入れ条件
-- [ ] `captureStream()` + `MediaRecorder` で 3 秒録ると、映像と音声の両方のストリームを持つ webm ができる (ffprobe で確認)。長さは 3 ± 0.5 秒 (TC-201-01, TC-201-02)
-- [ ] canvas に `video` を描いて `toDataURL` が成功する (汚染されない) (TC-201-03)
-- [ ] headed / headless、自動再生の可否、Chrome のバージョン、起動フラグを記録する (TC-201-04)
-- [ ] 結果を ADR-0003 の「結果」に追記し、Q2 の状態を更新する [非テスト]
-- [ ] 実際の対象サイトでの結果は、Q1 が決まった後に追記する (T-403 の前) [非テスト]
+- [x] `captureStream()` + `MediaRecorder` で 3 秒録ると、映像と音声の両方のストリームを持つ webm ができる (ffprobe で確認)。長さは 3 ± 0.5 秒 (TC-201-01, TC-201-02)
+- [x] canvas に `video` を描いて `toDataURL` が成功する (汚染されない) (TC-201-03)
+- [x] headed / headless、自動再生の可否、Chrome のバージョン、起動フラグを記録する (TC-201-04)
+- [x] 結果を ADR-0003 の「結果」に追記し、Q2 の状態を更新する [非テスト]
 
 ## メモ
-使えない場合は T-204 でフォールバックを決める。
+自前ページでは B 方式が使えたので、T-204 は不要。実際の対象サイトでの結果は、Q1 が決まった後 (T-403 の前) に確かめ、ADR-0003 の「結果」に追記する (Q2 で追う)。結果は [E16](../../03-research/experiments.md)。

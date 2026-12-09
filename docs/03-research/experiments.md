@@ -151,6 +151,29 @@ mut_d の映像 (100kbps) を、判定に使う PNG ペア方式 (`compareFrames
 - golden (0.99) は 9 サンプル全てが落ちる。master (0.95) は t=3 (0.9496)・t=5〜9 が落ち、t=1・2・4 は通る。**t=3 は master の閾値の境界 (差 0.0004)** なので、master で mut_d の検知を確かめるときは、特定の 1 時刻ではなく「どれかが落ちる」で書く。
 - 結論: TC-105-06 は「t=3 と t=5 が 0.95±0.02 で、どちらも < 0.99」にする。
 
+## E16 実 Chrome での captureStream / canvas の可否 (T-201)
+自前の `tests/web/fixtures/player.html` (同一オリジンの HTTP サーバ経由で `fixtures/master.mp4` を再生) で、B 方式 (`video.captureStream()` + `MediaRecorder`、3 秒) と A 方式 (canvas の `drawImage` + `toDataURL`) を、`pnpm test:web` の TC-201-01〜04 で測った。結果の生データは実行ごとに `artifacts/spike/t-201-result.json` に出る。
+- 環境: Google Chrome 158.0.8127.108 (`channel: "chrome"`)、Playwright 1.65.2、起動フラグ `--autoplay-policy=no-user-gesture-required` (Playwright の既定の `--mute-audio` も付く)。
+
+| 項目 | headed | headless |
+|---|---|---|
+| `captureStream()` のトラック | 映像 1 + 音声 1 | 映像 1 + 音声 1 |
+| 録画の形式 (候補のうち最初に使えたもの) | `video/webm;codecs=vp9,opus` | 同じ |
+| `isTypeSupported`: vp9,opus / vp8,opus / webm / mp4 | 全て true | 全て true |
+| 録画のサイズ (3 秒) | 約 585 KB | 約 585 KB (628 KB の回もあり) |
+| webm の映像 / 音声 | VP9 640x360 / Opus 48kHz 2ch | 同じ |
+| デコードした長さ (映像 / 音声) | 3.03 / 3.00 秒 (2.94 の回もあり) | 3.03 / 3.00 秒 |
+| 音声の平均音量 (volumedetect) | −23.8 dB (master は −24.3 dB) | −23.8 dB |
+| canvas `toDataURL` | 成功 (640x360) | 成功 (640x360) |
+
+- **B 方式は、headed でも headless でも使える。** 映像と音声が同じ録画に入り、音声は無音ではない (master の −24.3 dB に対し −23.8 dB)。ただしこれは、無変換の再生を録ったとき (MediaRecorder で VP9 / Opus に再エンコードされる) の値で、master との比較の数値は T-203 で測る。
+- **A 方式 (canvas) は、同一オリジンなら汚染されない。** 配信は `file://` でなく HTTP サーバにした (`file://` は試していない。汚染の有無は未確認)。クロスオリジンや DRM の動画は未確認 (Q1 の後)。
+- **MediaRecorder の webm は format に duration を持たない。** `ffprobe` の `format.duration` が N/A になり、`probe` の `durationSec` は **0** を返す (ストリーム・フレーム数・音声の有無は読める)。実際にデコードすると 3.0 秒・90 フレーム。T-203 の「長さ 5±0.5 秒」(TC-203-01) と `probe` で読めること (TC-203-02) に影響する。対処は T-203 の前に決める (候補: `probe` が長さ不明のときデコードして測る / 録画を `ffmpeg -c copy` で詰め直す)。
+- ffprobe は、この webm で `Error parsing Opus packet header.` を 1 回出すが、音声は最後までデコードでき、音量も正常だった (原因は切り分けていない)。
+- **muted でも captureStream の音声は録れる。** `video.muted = true` で録っても、音声は −23.8 dB で同じだった。
+- **自動再生は、起動フラグ無しでも通った** (音あり・muted の両方、headed・headless とも)。Playwright は既定で `--mute-audio` を付けるので、それが効いている可能性はあるが、切り分けていない。`playwright.config.ts` のフラグは念のため残す。
+- 結論: ADR-0003 の B 方式は採用できる。T-204 (フォールバック) は不要。TC-201-01〜04 は上の値で確定する。
+
 ## 結論と反映先
 | 結論 | 反映先 |
 |---|---|
@@ -167,3 +190,4 @@ mut_d の映像 (100kbps) を、判定に使う PNG ペア方式 (`compareFrames
 | 低ビットレートの SSIM は、判定に使う PNG ペアの方が stats より約 0.015 高い (t=3 で 0.950、t=5 で 0.944)。master の ssimMin 0.95 では t=3 が境界 | analysis-spec 5.2、test-strategy、TC-105-06 |
 | `golden` の `truePeakDeltaMax` は 1.5 (mut_d の +0.97 に 0.53 dB の余裕) | analysis-spec 5.2、test-strategy、T-109 |
 | 音量は `metadata=1` で測る (Summary は丸めが判定に混ざる)。全無音の true peak (−inf) は下限値 −150 dBTP にする | analysis-spec 3.1、T-106 |
+| `captureStream()` + `MediaRecorder` が headed・headless の両方で映像+音声を録れ、canvas も汚染されない。ただし webm に duration が無く、`probe` の `durationSec` が 0 になる | ADR-0003、Q2、T-204 (不要)、T-203 |

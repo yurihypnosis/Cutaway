@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <title>av-regression-lab test player</title>
+  </head>
+  <body>
+    <!-- 自前の簡易プレーヤー。master.mp4 を同一オリジンで再生し、捕捉の可否を試すためのヘルパを window.spike に公開する。 -->
+    <video id="v" src="/master.mp4" playsinline preload="auto" width="640" height="360"></video>
+    <script>
+      const v = document.getElementById("v");
+
+      const MIME_CANDIDATES = [
+        "video/webm;codecs=vp9,opus",
+        "video/webm;codecs=vp8,opus",
+        "video/webm",
+        "video/mp4",
+      ];
+
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+      const toBase64 = (blob) =>
+        new Promise((resolve, reject) => {
+          const fr = new FileReader();
+          // mimeType に "," が入る (codecs=vp9,opus) ので、";base64," の後ろを取る
+          fr.onload = () => resolve(String(fr.result).split(";base64,")[1] ?? "");
+          fr.onerror = () => reject(fr.error);
+          fr.readAsDataURL(blob);
+        });
+
+      const spike = {
+        ready: false,
+
+        // captureStream() + MediaRecorder で sec 秒録る (B 方式)。
+        async record(sec, { muted = false } = {}) {
+          v.muted = muted;
+          v.currentTime = 0;
+          await v.play();
+          const stream = v.captureStream();
+          const supported = Object.fromEntries(MIME_CANDIDATES.map((m) => [m, MediaRecorder.isTypeSupported(m)]));
+          const mimeType = MIME_CANDIDATES.find((m) => supported[m]) ?? "";
+          const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+          const chunks = [];
+          recorder.ondataavailable = (e) => e.data.size > 0 && chunks.push(e.data);
+          const stopped = new Promise((r) => (recorder.onstop = r));
+          const tracks = { video: stream.getVideoTracks().length, audio: stream.getAudioTracks().length };
+          recorder.start(250);
+          await sleep(sec * 1000);
+          recorder.stop();
+          await stopped;
+          v.pause();
+          const blob = new Blob(chunks, { type: recorder.mimeType });
+          return { mimeType: recorder.mimeType, supported, tracks, base64: await toBase64(blob), bytes: blob.size };
+        },
+
+        // video を canvas に描いて toDataURL が通るか (A 方式)。汚染されていると SecurityError になる。
+        canvasProbe() {
+          const c = document.createElement("canvas");
+          c.width = v.videoWidth;
+          c.height = v.videoHeight;
+          try {
+            c.getContext("2d").drawImage(v, 0, 0);
+            const url = c.toDataURL("image/png");
+            return { ok: url.startsWith("data:image/png;base64,"), width: c.width, height: c.height };
+          } catch (e) {
+            return { ok: false, error: String(e), width: c.width, height: c.height };
+          }
+        },
+      };
+
+      window.spike = spike;
+      if (v.readyState >= 2) spike.ready = true;
+      else v.addEventListener("loadeddata", () => (spike.ready = true), { once: true });
+    </script>
+  </body>
+</html>

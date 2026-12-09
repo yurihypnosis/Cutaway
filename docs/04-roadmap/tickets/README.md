@@ -19,10 +19,10 @@
 | [T-110](T-110-compare-facade.md) | 比較ファサード、シナリオ定義、compare コマンド | P1 | done | T-105, T-109, T-111, T-112 |
 | [T-111](T-111-flash-marker.md) | 閃光マーカーの検出 | P1 | done | T-101, T-102 |
 | [T-112](T-112-types-thresholds.md) | 型と既定閾値 | P1 | done | T-001 |
-| [T-201](T-201-capture-spike.md) | captureStream / canvas の可否スパイク | P2 | todo | T-101 |
+| [T-201](T-201-capture-spike.md) | captureStream / canvas の可否スパイク | P2 | done | T-101 |
 | [T-202](T-202-seek-sample.md) | seek-sample の実装 | P2 | todo | T-201 |
 | [T-203](T-203-record-stream.md) | record-stream の実装 | P2 | todo | T-201 |
-| [T-204](T-204-fallback-decision.md) | フォールバック判断 | P2 | todo | T-201 |
+| [T-204](T-204-fallback-decision.md) | フォールバック判断 | P2 | done | T-201 |
 | [T-205](T-205-baseline-store.md) | baseline 管理方式の判断 | P2 | todo | T-104, T-202 |
 | [T-301](T-301-scenario-runner.md) | シナリオランナー | P3 | todo | T-110, T-202, T-203 |
 | [T-302](T-302-baseline-calibration.md) | baseline 更新と閾値校正 | P3 | todo | T-205, T-301 |
