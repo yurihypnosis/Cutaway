@@ -1,6 +1,6 @@
 # 引き継ぎ: 次のセッションの進め方
 
-2026-12-09 時点のスナップショット。P1 (解析コア) が終わり、P2 (実ブラウザの捕捉スパイク) は T-201・T-204 まで済んだ。次は T-202 / T-203。**チケットの状態の正は [tickets/README.md](tickets/README.md)**。ここには「次に何をどの順で進めるか」と、「他の文書に書いていない、これまでのセッションで分かった文脈」をまとめる。P2 が終わったら、この文書は役目を終える (内容を各文書に移して消すか、書き直す)。
+2026-12-09 時点のスナップショット。P1 (解析コア) が終わり、P2 (実ブラウザの捕捉スパイク) は T-201・T-202・T-204 まで済んだ。次は T-203、そのあと T-205。**チケットの状態の正は [tickets/README.md](tickets/README.md)**。ここには「次に何をどの順で進めるか」と、「他の文書に書いていない、これまでのセッションで分かった文脈」をまとめる。P2 が終わったら、この文書は役目を終える (内容を各文書に移して消すか、書き直す)。
 
 ## 1. 再開の手順
 1. 読む順番: [CLAUDE.md](../../CLAUDE.md) → [docs/README.md](../README.md) → この文書 → 着手するチケット → その依存チケット → チケットの「仕様」のリンク先 → 関連 ADR。
@@ -18,9 +18,9 @@
 |---|---|
 | P0 (土台・文書・整合性テスト) | 完了 |
 | P1 (解析コア) | 完了。変異素材 4 種を全て検知し、clean は合格する。`pnpm compare` の終了コードは 0 / 1 / 2 |
-| P2 (捕捉スパイク) | 進行中。T-201 (B 方式・canvas とも使える、[E16](../03-research/experiments.md))・T-204 (不要) は完了。残りは T-202・T-203・T-205 |
-| `src/` | `analyze/` (ffmpeg・映像・音声・compare)、`config/schema.ts` (zod)、`cli/compare.ts`。`capture/` `report/` `targets/` は空 |
-| `tests/web/` | `fixtures/player.html` (自前プレーヤー。`window.spike.record` / `canvasProbe`)、`helpers/static-server.ts` (player.html と素材を同一オリジンで配る。Range 対応)、`capture-spike.spec.ts` (4 件緑)。`seek-sample` `record-stream` `ad` は `test.fixme` のまま |
+| P2 (捕捉スパイク) | 進行中。T-201 (B 方式・canvas とも使える、[E16](../03-research/experiments.md))・T-202 (seek-sample、[E17](../03-research/experiments.md))・T-204 (不要) は完了。残りは T-203・T-205 |
+| `src/` | `analyze/` (ffmpeg・映像・音声・compare)、`config/schema.ts` (zod)、`cli/compare.ts`、`capture/seek-sample.ts` (`sampleFrames`)。`report/` `targets/` は空 |
+| `tests/web/` | `fixtures/player.html` (自前プレーヤー。`window.spike.record` / `canvasProbe`)、`helpers/static-server.ts` (player.html と素材を同一オリジンで配る。Range 対応)、`capture-spike.spec.ts` (4 件緑)、`seek-sample.spec.ts` (4 件緑)。`record-stream` `ad` は `test.fixme` のまま |
 | テスト | 316 件成功。todo の 17 件は P3〜P6 のケース |
 | `fixtures/` | 6 素材が生成済み (gitignore)。`pnpm fixtures` で作り直せる |
 
@@ -31,13 +31,15 @@ P2 はネット不要の P1 と違い、**実際の Chrome が要る**。Google 
 |---|---|---|---|
 | 1 (済) | [T-201](tickets/T-201-capture-spike.md) | `captureStream` と canvas の可否 | 自前の `tests/web/fixtures/player.html` で `master.mp4` を再生して試す。headed と headless の差、自動再生の可否、Chrome のバージョン、起動フラグも記録する。結果で [ADR-0003](../02-architecture/decisions/0003-capture-methods.md) と Q2 を更新する |
 | 2 (済) | [T-204](tickets/T-204-fallback-decision.md) | フォールバック判断 | 不要で閉じた (B 方式が使えたため) |
-| 3 | [T-202](tickets/T-202-seek-sample.md) / [T-203](tickets/T-203-record-stream.md) | seek-sample と record-stream の実装 | ケースの Given / When / Then を書き足してから TDD (今は骨子のみ)。**T-203: MediaRecorder の webm は duration が無く `probe` が 0 を返す。`recordStream` が `ffmpeg -c copy` で詰め直す方針 (承認済み)。ffmpeg の呼び出しの置き場所と、capture → analyze の依存は、着手時に決めて確認する** |
+| 3 (T-202 済) | [T-202](tickets/T-202-seek-sample.md) / [T-203](tickets/T-203-record-stream.md) | seek-sample (済) と record-stream の実装 | ケースの Given / When / Then を書き足してから TDD (今は骨子のみ)。**T-203: MediaRecorder の webm は duration が無く `probe` が 0 を返す。`recordStream` が `ffmpeg -c copy` で詰め直す方針 (承認済み)。ffmpeg の呼び出しの置き場所と、capture → analyze の依存は、着手時に決めて確認する** |
 | 4 | [T-205](tickets/T-205-baseline-store.md) | baseline 管理方式の判断 | T-104 と T-202 が済んでから。同じ動画を 5 回取って、画素比較と SSIM のぶれを実測する (Q4) |
 
 - ケースの詳細は [p2-p6-outline.md](../02-architecture/test-cases/p2-p6-outline.md)。「実ブラウザ系は T-201 で可否が分かってから書き足す」方針。
 - 実サイトを開くテストは `tests/web/` に置き、`@web` タグを付ける。既定の `pnpm test` には含めない (`pnpm test:web` で手動実行)。
 - **実行の手順**: `pnpm fixtures` で素材を作ってから `pnpm test:web`。`pnpm test:web -- --grep "TC-202"` のように絞れる (Playwright 直接なら `pnpm exec playwright test tests/web/<file> --grep @web`)。Chrome が実際に起動して音声も出る設定ではない (`--mute-audio` が既定で付く)。
 - **T-201 で分かった罠**: `file://` ではなく HTTP で配る。data URL の `split(",")` は mimeType (`codecs=vp9,opus`) のカンマで壊れる (`;base64,` で分ける)。webm の長さはデコード (`ffmpeg -f null` の time=) で測る。
+- **T-202 で分かった罠 ([E17](../03-research/experiments.md))**: `requestVideoFrameCallback` は seek の**前**に張る (`seeked` の後では取りこぼす)。Chrome の canvas と ffmpeg のフレームは SSIM 0.9945 で一致しない。baseline は `sampleFrames` と同じ経路で取る前提で T-205 を判断する。テストの `console.log` などに TC の ID を書かない (件数の確認が崩れる)。
+- **T-203 の決定済み事項**: ffmpeg の呼び出しは `src/analyze/remux.ts` (新規。`remuxCopy`・`extractWav`) に置き、`src/capture/` がそれを import する (capture → analyze の一方向。`architecture.md` 2 の依存図に矢印を足す)。T-205 の実測は A 方式 (`sampleFrames`) の PNG を 5 回取る。実測ログは実行順に E18 (T-203)・E19 (T-205)。
 - Q1 (実際の検証対象サイト) は未確定。YouTube は「イメージ」で、実行対象ではない。P2 は自前ページで進め、実サイトでの結果は Q1 が決まってから追記する (T-403 の前)。
 
 ## 4. 1 チケットの進め方 (TDD)

@@ -28,6 +28,12 @@ P2 以降は、ケースの名前と検証観点だけを定義する。実ブ�
 | TC-202-03 | 正常 | PNG が動画の解像度 640x360 @web: 出力 PNG の寸法 | AC |
 | TC-202-04 | 性能 | 9 サンプルが実時間 9 秒より速い @web: t=1〜9 の取得時間を記録し 9 秒未満 | AC |
 
+Given / When / Then (共通の前提: `fixtures/master.mp4` を `player.html` で開き、一時停止した状態。`sampleFrames(page, times, outDir)` は `outDir/frames/t-<0 埋め 4 桁>.<小数 3 桁>.png` に書き、そのパスを返す)。
+- TC-202-01: Given 同じページ。When t=3 を 2 回、別の `outDir` に取る。Then 2 枚の `frameSsim` ≥ 0.9999。
+- TC-202-02: Given 同じページ。When t=0.5 を取る。Then その PNG の YAVG ≥ 200 (master の idx=15 の閃光フレーム)。
+- TC-202-03: Given 同じページ。When 任意の t を取る。Then PNG の幅 640、高さ 360。
+- TC-202-04: Given 同じページ。When t=1〜9 を 1 回の `sampleFrames` で取る。Then 9 枚できて、所要時間が 9 秒未満。所要時間は実測ログに記録する。
+
 ## T-203 record-stream
 
 - チケット: [T-203](../../04-roadmap/tickets/T-203-record-stream.md) / 要件: FR-12

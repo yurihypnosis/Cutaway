@@ -23,4 +23,5 @@ T-201 のスパイクで B が使えないと分かったとき。canvas が汚�
 - **B 方式は使える。** headed・headless とも、`captureStream()` + `MediaRecorder` で映像と音声が 1 つの webm (VP9 / Opus) に入る。音声は無音ではなく、`muted` でも録れる。決定の内容 (2 方式とフォールバックの順) は変えない。フォールバック (`tabCapture`・ループバック) は、自前ページでは不要 ([T-204](../../04-roadmap/tickets/T-204-fallback-decision.md))。
 - **A 方式 (canvas) も使える。** 同一オリジンなら `toDataURL` は汚染されない。
 - **MediaRecorder の webm には duration が無い。** `probe` の `durationSec` は 0 になる。`recordStream` が録画を `ffmpeg -c copy` で詰め直して duration を持たせる (`probe` は変えない)。[T-203](../../04-roadmap/tickets/T-203-record-stream.md) で実装する。
+- **A 方式の実装 (T-202、[E17](../../03-research/experiments.md)):** `sampleFrames` は seek の前に `requestVideoFrameCallback` を張ると決定的に取れ、9 サンプルが 0.2 秒未満。Chrome の canvas と ffmpeg のフレームは SSIM 0.9945 で、完全には一致しない。
 - **未確認:** 対象サイト上、クロスオリジンや DRM の動画での canvas の汚染、`file://` での挙動。Q1 が決まったら、T-403 の前に確かめて、ここに追記する。

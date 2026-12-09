@@ -174,6 +174,16 @@ mut_d の映像 (100kbps) を、判定に使う PNG ペア方式 (`compareFrames
 - **自動再生は、起動フラグ無しでも通った** (音あり・muted の両方、headed・headless とも)。Playwright は既定で `--mute-audio` を付けるので、それが効いている可能性はあるが、切り分けていない。`playwright.config.ts` のフラグは念のため残す。
 - 結論: ADR-0003 の B 方式は採用できる。T-204 (フォールバック) は不要。TC-201-01〜04 は上の値で確定する。
 
+## E17 seek-sample (A 方式) の決定性・速度・ffmpeg との差 (T-202)
+`sampleFrames` (`src/capture/seek-sample.ts`) を、同じ環境 (Chrome 158.0.8127.108、headed、`player.html` + `master.mp4`) で測った。
+- **rVFC は seek の前に張る。** `seeked` の後で `requestVideoFrameCallback` を張ると、フレームが `seeked` とほぼ同時 (数 ms 以内) に提示されて取りこぼし、5 秒待っても来ない。seek の前に張ると `mediaTime` が来る。同じ位置への seek では新しいフレームが出ないので、`seeked` の後 200 ms の猶予で打ち切り、すでに描かれているフレームを使う。
+- **フレームの時刻**: `currentTime = t + 0.001` で seek すると、t = 0.5, 1〜9 の全てで rVFC の `mediaTime` が t と一致した (1 つ前・後のフレームに落ちない)。
+- **速度**: t=1〜9 の 9 サンプルが 0.15〜0.19 秒 (3 回: 0.19 / 0.145 / 0.151)。実時間再生の 9 秒の約 1/50。
+- **決定性**: 同じ t を 2 回取った 2 枚の SSIM ≥ 0.9999 (TC-202-01)。t=0.5 の YAVG ≥ 200 (閃光)。PNG は 640x360。
+- **Chrome の canvas と ffmpeg の `extractFrame` (同じ t) の SSIM**: t=1〜9 で 0.9944〜0.9945 (9 点のばらつきは 0.0001)。同じ映像でも 1 にならない。Chrome のデコード後の色変換 (YUV → RGB の係数・丸め) が ffmpeg と違うためと考えられる (原因の切り分けはしていない)。
+  - 影響: baseline (ffmpeg で取り出したフレーム) と Chrome で取ったフレームを混ぜて比べると、それだけで約 0.0055 下がる。`golden` の `ssimMin` 0.99 までの余裕は 0.0045 しかない。baseline も同じ経路 (`sampleFrames`) で取れば、この差は出ない (T-205 で検討)。
+- 結論: TC-202-01〜04 は上の値で確定する。
+
 ## 結論と反映先
 | 結論 | 反映先 |
 |---|---|
@@ -191,3 +201,4 @@ mut_d の映像 (100kbps) を、判定に使う PNG ペア方式 (`compareFrames
 | `golden` の `truePeakDeltaMax` は 1.5 (mut_d の +0.97 に 0.53 dB の余裕) | analysis-spec 5.2、test-strategy、T-109 |
 | 音量は `metadata=1` で測る (Summary は丸めが判定に混ざる)。全無音の true peak (−inf) は下限値 −150 dBTP にする | analysis-spec 3.1、T-106 |
 | `captureStream()` + `MediaRecorder` が headed・headless の両方で映像+音声を録れ、canvas も汚染されない。ただし webm に duration が無く、`probe` の `durationSec` が 0 になる | ADR-0003、Q2、T-204 (不要)、T-203 |
+| seek-sample は rVFC を seek の前に張れば決定的に取れ、9 サンプルが 0.2 秒未満。ただし Chrome の canvas と ffmpeg のフレームは SSIM 0.9945 で一致しない (baseline も同じ経路で取る必要がある) | T-202、T-205、ADR-0003 |
