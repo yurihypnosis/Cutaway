@@ -11,5 +11,6 @@
 | [0005](0005-manual-aids.md) | DualView と Audacity は人の目視の補助に限る | 採用 |
 | [0006](0006-typescript-only-mvp.md) | MVP は TypeScript のみ。Python を入れない | 採用 |
 | [0007](0007-frame-pair-ssim.md) | SSIM はフレームペア方式で、yuv420p に揃えて測る | 採用 |
+| [0008](0008-baseline-self-managed.md) | baseline は自前で管理し、判定の主指標は SSIM のまま (Playwright のスナップショットは使わない) | 採用 |
 
 書式: コンテキスト / 決定 / 理由 / 結果 / 再評価の条件。

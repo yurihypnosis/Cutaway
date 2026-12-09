@@ -42,6 +42,13 @@ class AnalysisError extends Error { kind: "ENV" | "INPUT" | "EXEC"; args?: strin
 ```
 - `durationSec` は**コンテナ (format) の長さ**を使う。webm (VP9) では、ストリームごとの `duration` と `nb_frames` が `N/A` になる (手元の録画で確認)。そのため `frames` は省略可能 (`nb_frames` がないとき `undefined`)。fps は `r_frame_rate` から取る (`30/1` → 30)。
 
+### `src/analyze/remux.ts` (T-203)
+```ts
+remuxCopy(input: string, output: string): Promise<void>   // -c copy で詰め直す。MediaRecorder の webm に duration を持たせる (E16)
+extractWav(input: string, output: string): Promise<void>  // -vn -c:a pcm_s16le。サンプルレート・チャンネルは元のまま
+```
+- `run` (`ffmpeg.ts`) を通す。`capture/record-stream.ts` が呼ぶ。`probe` は変えない。
+
 ### `src/analyze/video-compare.ts` (T-103, T-104)
 ```ts
 extractFrame(file: string, t: number, outPng: string): Promise<void>        // analysis-spec 1.2
@@ -109,6 +116,7 @@ toCompareOptions(s: Scenario, durationSec: number): CompareOptions
 ```ts
 sampleFrames(page: Page, times: number[], outDir: string): Promise<string[]>   // seek-sample。PNG のパスを返す
 recordStream(page: Page, durationSec: number, outDir: string): Promise<{ webm: string; wav: string }>
+// outDir/recording.webm (-c copy で duration 付き) と outDir/audio.wav を書く。生の録画は残さない。録画は最初のフレームを待ってから始める (E18)
 ```
 
 ### `src/targets/web-player/` (P2 以降、Q1 で中身が決まる)

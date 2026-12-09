@@ -46,6 +46,11 @@ Given / When / Then (共通の前提: `fixtures/master.mp4` を `player.html` �
 | TC-203-02 | 正常 | recording.webm を probe で読め映像と音声がある @web: `probe(recording.webm)` | AC |
 | TC-203-03 | 正常 | compare(master, recording.webm) が master プロファイルで動く @web: エラーなく終わる。数値は実測ログに追記する | AC |
 
+Given / When / Then (共通の前提: `fixtures/master.mp4` を `player.html` で開いたページ。`recordStream(page, durationSec, outDir)` は `outDir/recording.webm` と `outDir/audio.wav` を書き、そのパスを `{ webm, wav }` で返す。`recording.webm` は `ffmpeg -c copy` で詰め直して duration を持たせてあり、生の録画は残さない)。
+- TC-203-01: Given 同じページ。When `recordStream(page, 5, outDir)` を呼ぶ。Then `webm` と `wav` のファイルがあり、`recording.webm` の長さが 5 ± 0.5 秒。
+- TC-203-02: Given 5 秒録った `recording.webm`。When `probe` で読む。Then エラーにならず、映像と音声の両方があり、`durationSec` が 0 より大きい。
+- TC-203-03: Given 5 秒録った `recording.webm`。When `compare(master.mp4, recording.webm, options)` を `master` プロファイルの既定閾値、`video.times` を録画の範囲内 (1〜4 秒) で呼ぶ。Then エラーなく終わり、`Metrics` と `Result` が返る。合否ではなく、t 秒ごとの SSIM・`audio.offsetMs`・`corr` などの数値を実測ログに記録する。
+
 ## T-204 fallback-decision
 
 - チケット: [T-204](../../04-roadmap/tickets/T-204-fallback-decision.md) / 要件: FR-12

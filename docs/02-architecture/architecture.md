@@ -38,10 +38,12 @@
 cli ─► config ─► analyze (types, thresholds, compare)
  │  │               ▲
  │  └─► report ─────┘ (型だけ)
- └────► capture ─► targets          scenarios は cli が読み込むデータ
+ └────► capture ─┬─► targets      scenarios は cli が読み込むデータ
+                  └─► analyze (remux.ts だけ)
 ```
 - `analyze` は他の層を import しない (NFR-2)。型 (`CompareOptions`、`Metrics`、`Result`) は `analyze` 側で定義し、`config` と `report` がそれを参照する。
 - サイト固有の知識 (クラス名・操作) は `targets` に閉じる。`capture` は `targets` の関数を呼ぶだけ。
+- `capture` は、録画の後処理 (`-c copy` の詰め直し、wav の取り出し) のために `analyze/remux.ts` を import してよい (`capture` → `analyze` の一方向。ffmpeg の呼び出しを `analyze/ffmpeg.ts` に集約するため)。逆向きは不可。
 - この向きにしてあるので、解析は合成素材だけでオフラインに TDD できる (test-strategy)。
 
 ## 3. キャプチャ方式 (ADR-0003)

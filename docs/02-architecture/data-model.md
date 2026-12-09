@@ -98,9 +98,9 @@ artifacts/<scenario-id>/<run-id>/        run-id = 20261209T031500Z (UTC)
 ## 4. baseline (`baselines/`、P3 の T-302 で実装)
 ```
 baselines/<scenario-id>/
-├─ baseline.json     種類・作成日時・ffmpeg のバージョン・校正した閾値・録画の回数
+├─ baseline.json     種類・作成日時・捕捉方式・取った環境 (Chrome / ffmpeg のバージョン)・校正した閾値・録画の回数
 ├─ golden/
-│   ├─ frames/t-0003.000.png    サンプルした時刻のフレーム
+│   ├─ frames/t-0003.000.png    サンプルした時刻のフレーム (seek-sample では sampleFrames で取った PNG。ffmpeg の抽出と混ぜない)
 │   ├─ metrics.json             golden を録ったときの測定値
 │   └─ pcm-8k-mono.wav          オフセット・相関の基準 (8kHz mono)
 └─ master.json       master のファイルパスと sha256 (ファイル自体は原則コミットしない)
@@ -108,3 +108,4 @@ baselines/<scenario-id>/
 - P1 では baseline は「ファイル」で、`compare <baseline-file> <target-file>` で直接比べる。`golden/` の形式は P3 で使う (ADR-0004)。
 - `baseline.json` の閾値は、同条件で 5 回録った結果から算出した値 (T-302)。無ければ analysis-spec 5.2 の既定値を使う。
 - golden の更新は `baseline:update` で明示的に行い、自動では更新しない。
+- baseline は自前で管理する (Playwright のスナップショットは使わない)。フレームは、比べる側と同じ経路で取る。`baseline.json` の捕捉方式と環境が、今回の実行と違うときは、警告して `baseline:update` を促す。理由は [ADR-0008](decisions/0008-baseline-self-managed.md)。
