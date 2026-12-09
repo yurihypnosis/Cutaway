@@ -40,7 +40,7 @@ docs/
 │   └─ prototypes/                実測に使ったプロトタイプ (xcorr-prototype.mjs)
 ├─ 04-roadmap/                    いつ・何から
 │   ├─ roadmap.md
-│   ├─ handoff.md                 作業を再開するときの手引き (P1 が終わるまで)
+│   ├─ handoff.md                 作業を再開するときの手引き (P2 の入口。P2 が終わるまで)
 │   └─ tickets/                   T-001〜 (1 件 1 ファイル)
 └─ 05-risks/
     └─ open-questions.md          Q1〜Q7 とリスク
