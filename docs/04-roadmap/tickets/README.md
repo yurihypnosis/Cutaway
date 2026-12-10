@@ -24,10 +24,15 @@
 | [T-203](T-203-record-stream.md) | record-stream の実装 | P2 | done | T-201 |
 | [T-204](T-204-fallback-decision.md) | フォールバック判断 | P2 | done | T-201 |
 | [T-205](T-205-baseline-store.md) | baseline 管理方式の判断 | P2 | done | T-104, T-202 |
-| [T-301](T-301-scenario-runner.md) | シナリオランナー | P3 | todo | T-110, T-202, T-203 |
-| [T-302](T-302-baseline-calibration.md) | baseline 更新と閾値校正 | P3 | todo | T-205, T-301 |
-| [T-303](T-303-report.md) | HTML レポートと終了コード | P3 | todo | T-301 |
+| [T-301](T-301-scenario-runner.md) | シナリオランナー | P3 | done | T-110, T-202, T-203 |
+| [T-302](T-302-baseline-calibration.md) | baseline 更新と閾値校正 | P3 | done | T-205, T-301 |
+| [T-303](T-303-report.md) | HTML レポートと終了コード | P3 | done | T-301 |
 | [T-304](T-304-vmaf.md) | VMAF の追加 (P3b) | P3 | todo | T-303 |
+| [T-305](T-305-test-report.md) | ローカルのテストレポート (HTML) | P3 | done | T-303 |
+| [T-306](T-306-regression-overview.md) | 動画のリグレッション一覧レポート | P3 | done | T-303 |
+| [T-307](T-307-report-compare-view.md) | レポートの比較の見せ方 (使用率・マトリクス・履歴) | P3 | todo | T-303, T-306 |
+| [T-308](T-308-report-run-context.md) | run の文脈 (検査範囲・環境) の記録と表示 | P3 | todo | T-301, T-302, T-307 |
+| [T-309](T-309-report-timeline-evidence.md) | 時間軸・波形・聞き比べ (証拠の見せ方) | P3 | todo | T-308 |
 | [T-401](T-401-ima-page.md) | IMA サンプルタグのテストページ | P4 | todo | T-203 |
 | [T-402](T-402-ad-metrics.md) | 広告メトリクス | P4 | todo | T-110, T-401 |
 | [T-403](T-403-ad-on-site.md) | 対象サイト上の広告検知 | P4 | todo | T-402 |

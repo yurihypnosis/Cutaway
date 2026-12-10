@@ -12,5 +12,7 @@
 | [0006](0006-typescript-only-mvp.md) | MVP は TypeScript のみ。Python を入れない | 採用 |
 | [0007](0007-frame-pair-ssim.md) | SSIM はフレームペア方式で、yuv420p に揃えて測る | 採用 |
 | [0008](0008-baseline-self-managed.md) | baseline は自前で管理し、判定の主指標は SSIM のまま (Playwright のスナップショットは使わない) | 採用 |
+| [0009](0009-same-path-baseline-alignment.md) | 録画のずれは同じ経路の golden で相殺し、seek-sample の PNG は PNG ペアで比べる | 採用 |
+| [0010](0010-report-display-only.md) | レポートは判定を変えず、使用率は表示専用にする。JavaScript は使わない | 採用 |
 
 書式: コンテキスト / 決定 / 理由 / 結果 / 再評価の条件。

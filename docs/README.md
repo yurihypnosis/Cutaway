@@ -1,6 +1,6 @@
 # ドキュメント
 
-av-regression-lab の全体像・要件・設計・仕様・調査・チケットをまとめたもの。人もエージェントも、ここを入口に文脈を把握する。
+Cutaway の全体像・要件・設計・仕様・調査・チケットをまとめたもの。人もエージェントも、ここを入口に文脈を把握する。
 
 ## 読む順
 1. [01-overview/overview.md](01-overview/overview.md): 何のために、どこまでやるか。ユースケースと成功基準。
@@ -12,7 +12,8 @@ av-regression-lab の全体像・要件・設計・仕様・調査・チケッ�
 7. [02-architecture/interfaces.md](02-architecture/interfaces.md): コマンドとモジュールの入口。
 8. [02-architecture/test-strategy.md](02-architecture/test-strategy.md): 合成素材と期待値表、テスト一覧。
 9. [02-architecture/test-cases/](02-architecture/test-cases/README.md): **実装より先に定義したテストケース** (TC ID、前提・操作・期待値)。
-10. [02-architecture/decisions/](02-architecture/decisions/README.md): 設計判断 (ADR 0001〜0008)。
+10. [02-architecture/decisions/](02-architecture/decisions/README.md): 設計判断 (ADR 0001〜0010)。
+    - レポートを作る・直すときは、[02-architecture/report-design.md](02-architecture/report-design.md) (読み手の問い・比較情報・表現) を先に読む。
 11. [03-research/](03-research/tool-selection.md): ツール比較と、手元での実測。
 12. [04-roadmap/roadmap.md](04-roadmap/roadmap.md) と [tickets/](04-roadmap/tickets/README.md): フェーズと作業単位。
 13. [04-roadmap/handoff.md](04-roadmap/handoff.md): **作業を再開するときの手引き** (次に進める順番、決めてもらうこと、文書の外にあった文脈)。
@@ -31,13 +32,14 @@ docs/
 │   ├─ analysis-spec.md           計算の仕様・既定閾値・校正
 │   ├─ data-model.md              シナリオ・成果物・JSON
 │   ├─ interfaces.md              コマンド・関数
+│   ├─ report-design.md           レポートの情報設計 (読み手の問い・比較情報・表現)
 │   ├─ test-strategy.md           合成素材・期待値・テスト一覧
 │   ├─ test-cases/                テストケース定義 (TC-…)。p1-*.md、p2-p6-outline.md、README.md
-│   └─ decisions/                 ADR 0001〜0008
+│   └─ decisions/                 ADR 0001〜0010
 ├─ 03-research/                   調べたこと
 │   ├─ tool-selection.md          ツール比較
-│   ├─ experiments.md             実測ログ (E1〜E19)。数値の根拠
-│   └─ prototypes/                実測に使ったプロトタイプ (xcorr-prototype.mjs)
+│   ├─ experiments.md             実測ログ (E1〜E22)。数値の根拠
+│   └─ prototypes/                実測に使ったプロトタイプ (xcorr-prototype.mjs)、レポートの見た目のモック (report-mock/)
 ├─ 04-roadmap/                    いつ・何から
 │   ├─ roadmap.md
 │   ├─ handoff.md                 作業を再開するときの手引き (今は P3 の入口。フェーズごとに書き直す)
