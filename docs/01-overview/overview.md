@@ -38,13 +38,13 @@ UC-1 が MVP の中心で、P1〜P3 で作る。
    - 映像 1 フレーム破壊 → `video.ssim@3.000` が失敗 (SSIM 0.668)。
    - 音量 +6dB → `audio.lufsDelta` が失敗 (+6.0 LU)。
    - 音声 80ms 遅延 → `audio.offset` が失敗 (+80 ms)。
-   - 低ビットレート → `video.ssim@t` と `audio.corr` が失敗 (SSIM 0.95 前後 / corr 0.957)。音量では検知できない。
+   - 低ビットレート → `video.ssim@t` と `audio.corr` が失敗 (SSIM 0.95 前後 / corr 0.979)。音量では検知できない。
 2. 同じ動画を同条件で 5 回録っても、無変異は全て合格する (P3 の完了条件、NFR-7)。
 3. 失敗時に、人が差分を確認できる成果物 (差分画像・録画・数値・HTML レポート) が残る。
 4. 640x360・10 秒の素材 1 組の `compare` が 10 秒以内 (NFR-3)。
 
 ## 前提と制約
-- 実行環境: macOS (arm64)、Node 22+、pnpm、ffmpeg 8.0.1、Google Chrome。ffmpeg は `ssim` `ebur128` `silencedetect` `signalstats` などのフィルタを持つ必要がある (`tests/unit/env.test.ts` が確認)。VMAF (`libvmaf`) は手元の ffmpeg にないので、必要になったとき (T-304) に導入する。
+- 実行環境: macOS (arm64)、Node 22+、pnpm、ffmpeg 9.1、Google Chrome。ffmpeg は `ssim` `ebur128` `silencedetect` `signalstats` などのフィルタを持つ必要がある (`tests/unit/env.test.ts` が確認)。VMAF (`libvmaf`) は手元の ffmpeg にないので、必要になったとき (T-304) に導入する。
 - 実サイトを開くテストは手動実行のみ。CI は単体テストだけを回す (NFR-4)。
 - 数値の根拠は [実測ログ](../03-research/experiments.md)。ffmpeg のバージョンが変わったら再測定する。
 

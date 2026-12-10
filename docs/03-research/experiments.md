@@ -2,7 +2,7 @@
 
 2026-12-09 に手元で測った結果。[analysis-spec.md](../02-architecture/analysis-spec.md) の既定閾値と [test-strategy.md](../02-architecture/test-strategy.md) の期待値の根拠になる。
 
-- 環境: macOS (Darwin 24.5, arm64) / ffmpeg 8.0.1 (Homebrew) / Node v24.18.0
+- 環境: macOS (Darwin 24.5, arm64) / ffmpeg 9.1 (Homebrew。E1〜E21 は 8.0.1 で測った。差は E22) / Node v24.18.0
 - 素材: [test-strategy.md](../02-architecture/test-strategy.md) の仕様 (master と変異素材 4 種 + clean) を `scripts/make-fixtures.sh` (T-101) で生成して測った。最初はリポジトリ外の作業ディレクトリで測り、T-101 で測り直した (E1 の末尾に違いを記録)。
 - 再現: 生成スクリプトで作った素材で測り直した (E2・E3 の表はこの値)。ffmpeg のバージョンが変わって数値がずれたら、このファイルと閾値を更新する。
 - 比較の向き: 全て「対象 vs master」。映像は master を基準 (ref) にした。
@@ -14,6 +14,7 @@
 - 測り直し (T-101): 生成スクリプトで作り直した素材で E2・E3 を測り直した。映像は clean / mut_a / mut_b / mut_c が前と同一 (SSIM も同じ)。違いは 2 つ。(1) mut_d の映像が変わった (t=3 が 0.9100 → 0.9345、最小が 0.8878 → 0.8978)。(2) master の音声ストリームが前の素材と一致しない (AAC のエンコード結果の微差。原因は特定していない。E1 の md5 `e90c226c…` は今回の生成物と一致する)。そのため true peak が −13.7 → −13.9、mut_c の無音開始の遅れが +92 → +80 ms になった。いずれも判定の向きは変わらない。
 
 ## E2 音声指標 (対象 vs master)
+※ ffmpeg 8.0.1 での値。9.1 では mut_d などが変わった ([E22](#e22-ffmpeg-91-への更新で動いた値))。
 測り方: LUFS と true peak は `ebur128=peak=true`、無音は `silencedetect=noise=-50dB:d=0.3`、長さは ffprobe。オフセットと相関は E9 のプロトタイプ。
 
 | 素材 | integrated LUFS | true peak (dBTP) | 長さ (秒) | 無音区間 (秒) | offset (ms) | corr |
@@ -72,7 +73,8 @@ master を 960x540 / 25fps の VP9 (webm) に変換し、640x360 / 30fps に戻�
 
 ## E9 相互相関のプロトタイプ
 8kHz mono / f32 に変換した PCM で、ラグ ±500ms を総当たりし、正規化相関 r = Σxy / √(ΣxΣy) が最大のラグを採用した (Node の素朴な二重ループ)。
-- 10 秒の素材 1 組で約 0.7 秒。分解能は 0.125ms (1 サンプル)。
+- 10 秒の素材 1 組で約 0.7 秒 (単独で測ったとき)。分解能は 0.125ms (1 サンプル)。
+- **`pnpm test` の中では、ほかのテストと CPU を取り合って実時間が伸びる** (2026-12-09、T-301〜T-303 のテスト追加の前後で測った): 追加前は約 1.3 秒、追加後 (ffmpeg を使う通しのテストが並行する) は 3.0〜4.0 秒で、上限 3 秒を超えて 4 回中 3 回落ちた。計算量は変わらない。そのため、テストの上限は 3 秒 → 10 秒にした (T-108、TC-108-08)。
 - 結果は E2 の offset / corr の列のとおり。
 - 結論: MVP は素朴な総当たりで足りる。60 秒を超えるような長い素材では FFT 化を検討する (ADR-0006)。
 - 注意: 合成素材はピンクノイズ (seed 固定) が入っているので、相関のピークが鋭く有利。ただし音の大半は 440Hz のサイン波 (E13) で、真のラグ以外でも相関が 0.9 前後になる。実際の音声 (音楽・ナレーション) での精度は未検証 (Q6)。
@@ -221,6 +223,61 @@ mut_d の映像 (100kbps) を、判定に使う PNG ペア方式 (`compareFrames
 - 注意 (E17 との関係): 上の SSIM は、master も clean / mut_d も**同じ経路 (Chrome の canvas)** で取った値。ffmpeg で抽出した baseline と Chrome のフレームを混ぜると、E17 のとおり SSIM が約 0.0055 下がる。baseline は、比べる側と同じ経路で取る必要がある。
 - 結論: baseline は自前で管理し、判定の主指標は SSIM のまま (画素比較は、差分画像と補助の記録に使う)。baseline の PNG は、`sampleFrames` と同じ経路で取る。ADR-0008。
 
+## E20 record-stream の golden 同士のばらつきと、同じ経路での検知 (Q8、Q9)
+同じ Chrome (158.0.8127.108、headed) で、`player.html?src=<素材>` を**ページを開き直して**録った (`recordStream` 5 秒、`sampleFrames` t=1〜4)。比較は `compare` の `golden` プロファイルの既定閾値、`video.times` = 1〜4、音声・閃光マーカーあり。測定スクリプトは使い捨て (リポジトリには入れていない)。「baseline も同じ経路で録る」(ADR-0009) の前提を確かめるのが目的。
+- **(a) master を 5 回録り、録画どうしを比べたぶれ** (run0 基準の 4 組と、run1 基準の 3 組、計 7 組):
+
+| 指標 | 範囲 | 補足 |
+|---|---|---|
+| `audio.offsetMs` | 0 / ±21.375 ms (7 組中 3 組が 21.375 の絶対値、残りは 0) | 20 ms 刻みに近い量子化に見える (Opus のフレーム長が 20 ms。原因の切り分けはしていない) |
+| `avSync.skew` | −20.4〜+19.4 ms | 閾値 (絶対値 40 ms) に収まる |
+| `audio.corr` | 0.9907 / 1.0 | `golden` の 0.99 までの余裕は 0.0007 |
+| SSIM (t=1〜4) | 全て 1.0 | 映像は決定的 (同じ録画経路) |
+| 閃光の位置 | 0.495〜0.510 秒 | master は 0.5 秒 |
+
+  - E18 では、録画と master (ファイル) の比較で `audio.offsetMs` が −79〜−100 ms だった。**録画どうしでは、そのずれが消えて 0 / ±21 ms になる** (相殺する、が確かめられた)。
+  - **`golden` の既定閾値のままだと、`audio.offset` (絶対値 20 ms) が 7 組中 3 組で落ちる**。偽陽性になるので、record-stream の golden は校正 (T-302) してから使う。5.3 の規則だと `offsetMsMax` = max(21.375 × 2, 10) = 42.75 ms、`avSkewMsMax` = max(20.4 × 2, 20) = 40.75 ms、`corrMin` = 0.985 (最悪値 0.9907 − 0.005 = 0.9857 を小数 3 桁に切り下げ)、`ssimMin` = 0.995 (最悪値 1.0 − 0.005。既定の 0.99 より厳しい)。
+- **(b) mut_c (音声 +80 ms) を同じ経路で録り、master の録画と比べた**: `audio.offsetMs` は +101.375 (run0 基準) / +80.0 (run1 基準)、`avSync.skew` は +83.4 / +64.0 ms。`audio.offset` (校正後の 42.75 ms) と `avSync.skew` (校正後の 40.75 ms) の両方で落ちる。`audio.corr` は 0.9903 / 0.9985 で、検知には使えない (E2 と同じ傾向)。余裕は skew で約 23 ms (64.0 − 40.75)。
+- **(c) mut_a (t=3 の 1 フレームを赤で塗りつぶし) を seek-sample (Chrome の canvas) で取り、master の PNG と比べた** (SSIM、t=1〜4): 0.9998 / 0.9997 / **0.6681** / 0.9997。t=3 だけ `golden` の 0.99 を下回る。master を 2 回取り直した 2 組の比べ (同じ経路) は、4 点とも 1.0 (E19 と同じ)。ffmpeg 抽出との混在は、E17 のとおり使わない。
+- 結論: **baseline を比べる側と同じ経路で取れば、録画のずれ (−80〜−100 ms) は消え、mut_c・mut_a は検知できる**。ただし record-stream の `golden` には校正が要る (上の (a))。`master` プロファイルで録画と master を比べる使い方は、ずれが残るので P3 では扱わない (Q8)。
+
+## E21 校正後の 5 回と、差し替えた動画の検知 (実ブラウザ、P3 完了条件、T-303)
+同じ Chrome (158.0.8127.108、headed) で、`tests/web/scenario.spec.ts` の TC-303-04 を実行した (約 2 分 33 秒)。`player.html?src=master.mp4` を、`baseline:update` で golden にし、`calibrate --runs 5` で閾値を決めてから、同条件で 5 回実行した。そのあと、元の動画を差し替えて 1 回実行した。シナリオの `thresholds` の上書きはしない (校正値と既定値だけ)。`video.times` = 1〜4。
+- **seek-sample** (golden は master の PNG):
+  - 校正: 最悪値 `ssim` 1.0 → `ssimMin` 0.995 (5 回とも golden と画素単位で一致、E19 と同じ)。音声はないので、他の閾値は入らない。
+  - 校正後の 5 回: 全てのサンプルの SSIM が 1.0。5/5 合格 (偽陽性ゼロ)。
+  - mut_a に差し替え: t=3 の SSIM 0.668 (NG)、ほかは 0.9997〜0.9998。終了コード 1。
+- **record-stream** (golden は master の 5 秒の録画):
+  - 校正前の既定の `golden` 閾値では、校正の 5 回のうち 1 回 (4 回目) が落ちた (`audio.offset` 21.375 が上限 20 を超える。E20 と同じ)。
+  - 校正 (最悪値 → 閾値): `offsetMsMax` 21.375 → 42.75、`corrMin` 0.9907 → 0.985、`avSkewMsMax` 10 → 20 (下限値)、`lufsDeltaMax` 0.024 → 0.3、`truePeakDeltaMax` 0.0856 → 0.5、`durationTolSec` 0.017 → 0.05、`silenceTolMs` 0 → 30、`ssimMin` 1.0 → 0.995。
+  - 校正後の 5 回: 5/5 合格 (偽陽性ゼロ)。`audio.offset` は 0 / 0 / 0 / 0 / 21.375、`avSync.skew` は 2 / 5 / −1 / 18 / 19.375、`audio.corr` は 1 / 1 / 1 / 1 / 0.9907、SSIM は全て 1.0、`audio.duration` は 0.001〜0.019 (閾値 0.05)。
+  - **`avSync.skew` の余裕は小さい**: 5 回目は 19.375 で、閾値 20 までの余裕が 0.625 ms。校正の 5 回の最悪値が 10 だったのに、あとの実行で 19.4 が出た。E20 の録画どうし 7 組では −20.4〜+19.4。5 回の標本では、揺れの幅を取りこぼすことがある (Q10)。
+  - mut_c に差し替え: `audio.offset` 80 (NG、閾値 42.75)、`avSync.skew` 96 (NG、閾値 20)、`audio.corr` 0.9983 (NG にならない。corr は検知に使えない、E2 と同じ)。映像の SSIM は全て 1.0。終了コード 1。
+- 結論: P3 完了条件 (同条件 5 回で偽陽性ゼロ、mut_a / mut_c で失敗) を、seek-sample・record-stream の両方で満たした。ただし record-stream の `avSync.skew` は余裕が 0.6 ms で、偽陽性の確率は低くない。校正の規則 (回数・下限値) の見直しは Q10。
+
+## E22 ffmpeg 9.1 への更新で動いた値
+`brew install ffmpeg-full` (T-304) が x265 を 4.1 → 4.3 に更新し、ffmpeg 8.0.1 が起動しなくなった (`libx265.215.dylib` が無い。4.3 は API `_217` のみで、symlink では直せない。旧版の bottle も残っていない)。そのため `brew reinstall ffmpeg` で **9.1 に上げた** (2026-12-10)。素材を作り直し (`pnpm fixtures`)、E1・E2・E12 の値を測り直した。
+- 映像は 6 素材とも 8.0.1 とバイト単位で同一 (x264 は変わらない)。AAC のストリームは**全素材でバイトが変わる**。
+- 長さは全素材が 10.000 (8.0.1 では AAC 素材が +5 ms の 10.005)。master / clean の LUFS は −21.7 で同じ。
+
+| 素材 | LUFS | true peak | 無音 | offset | corr |
+|---|---|---|---|---|---|
+| master | -21.672 | -13.81 | 6.016 – 7.019 | 0 | 1.0000 |
+| clean | -21.673 | -13.81 | 6.016 – 7.019 | 0 | 1.0000 |
+| mut_b_gain (+6dB) | -15.659 | -7.83 | 6.022 – 7.018 | 0 | 1.0000 |
+| mut_c_delay (80ms) | -21.689 | -13.85 | 6.096 – 7.099 | +80 | 1.0000 |
+| mut_d_lowbr (24kbps AAC) | **-22.127** | **-14.02** | 6.033 – 7.015 | 0 | **0.9792** |
+
+- **動いたのは mut_d だけ** (24kbps の AAC が変わった)。LUFS の差が +0.4 → **−0.455** (向きが逆)、true peak の差が +0.97 → **−0.22**、corr が 0.9573 → **0.9792**。0.99 を下回り、`master` の 0.95 は上回る関係は変わらない。
+- **変わらないこと:** mut_b は LUFS +6.0・true peak +6.0 で、mut_c は offset +80 ms で、それぞれ検知できる。mut_d は音量では検知できず、corr で検知する。
+- 閾値は変えない。`golden` の `truePeakDeltaMax` を 1.0 でなく 1.5 にしていたのは「ffmpeg のバージョンで誤って落ちる」ためで、実際に差の符号が変わった (E11、Q7)。AAC の長さのずれ (+5 ms) は無くなったが、`durationTolSec` / `silenceTolMs` の許容幅は encoder 依存の保険として残す。
+- **余裕が薄くなった箇所:** `golden` の `lufsDeltaMax` (0.5) に対して mut_d の差は 0.455 で、余裕は 0.045 LU (8.0.1 は 0.1)。mut_d が「音量は合格」である前提 (TC-109-04) が ffmpeg の版で揺れる点は、true peak (上の 1.5) と同じ。閾値は T-302 の校正で置き換わる暫定値なので、ここでは変えない。
+- **実ブラウザの再確認は未了 (2026-12-10、9.1 で `scenario.spec.ts` を 2 回実行):** どちらも失敗した。(1 回目) TC-303-04: record-stream の校正の最悪値 SSIM 0.922 (t=1〜4 が 0.92〜0.93) が `master` の下限 0.95 に丸められ、`master` の 1 回目が落ちた。(2 回目) TC-303-04: 校正後の 4 回目が同じ SSIM (0.9318 / 0.9290 / 0.9225 / 0.9222) で落ち、TC-301-07 は **mut_c が録画で検知されず終了コード 0** になった (1 回目は通っていた)。録画の `audio.offset` は −21.4 / −42.6 ms、`avSync.skew` は −35.6〜+5.4 ms。E20・E21 (8.0.1) の録画は SSIM が全て 1.0 だった。
+  - **3 回目 (同日、`pnpm test:report -- --web`): 13 件全て成功** (TC-303-04 と TC-301-07 を含む。5 件は `fixme`)。開始時の load average は 13.79 (1 分平均) と高かったが、通った。**負荷が高いと必ず落ちるわけではなく、間欠的**。9.1 での P3 完了条件は、3 回中 1 回しか満たせていない。
+  - **原因は未特定。** 候補は (a) ffmpeg 9.1 の webm デコード・フレーム抽出の変化、(b) 実行時の負荷による実時間録画の乱れ (ただし 3 回目は load 13.79 でも通った)。(c) 録画の取り方そのものの間欠的な揺れ (golden を取った録画が、最初の数フレームで質が悪いと、以後の実行が全て低い SSIM になる。2 回の失敗で同じ SSIM 0.9318 / 0.9290 / 0.9225 / 0.9222 が出た)。切り分けには、同じ条件で数回回して失敗の割合を見る (`pnpm test:report -- --web` の記録が溜まる)。
+  - 判定: P3 完了条件 (E21) は、9.1 では**まだ安定して満たせていない** (3 回中 1 回成功)。
+- 判定の向きは変わらない。変わるのは期待値の数字だけ (TC-106-04 は LUFS 差の**絶対値**で書く。TC-108-06・TC-109-04・TC-109-07 は corr 0.979)。
+
 ## 結論と反映先
 | 結論 | 反映先 |
 |---|---|
@@ -236,8 +293,11 @@ mut_d の映像 (100kbps) を、判定に使う PNG ペア方式 (`compareFrames
 | 範囲外のずれ (600ms) は端 (+500) に張り付き、corr は 0.935 と高めに出るが、offset と corr の両方の判定で落ちる | analysis-spec 3.4、T-108 |
 | 低ビットレートの SSIM は、判定に使う PNG ペアの方が stats より約 0.015 高い (t=3 で 0.950、t=5 で 0.944)。master の ssimMin 0.95 では t=3 が境界 | analysis-spec 5.2、test-strategy、TC-105-06 |
 | `golden` の `truePeakDeltaMax` は 1.5 (mut_d の +0.97 に 0.53 dB の余裕) | analysis-spec 5.2、test-strategy、T-109 |
+| ffmpeg を 9.1 に上げると、mut_d (24kbps AAC) の LUFS 差は +0.4 → −0.455、corr は 0.957 → 0.979 になる。判定の向きは同じで、期待値の数字だけ変える | analysis-spec 5.2、test-strategy、T-106・T-108・T-109 |
 | 音量は `metadata=1` で測る (Summary は丸めが判定に混ざる)。全無音の true peak (−inf) は下限値 −150 dBTP にする | analysis-spec 3.1、T-106 |
 | `captureStream()` + `MediaRecorder` が headed・headless の両方で映像+音声を録れ、canvas も汚染されない。ただし webm に duration が無く、`probe` の `durationSec` が 0 になる | ADR-0003、Q2、T-204 (不要)、T-203 |
 | seek-sample は rVFC を seek の前に張れば決定的に取れ、9 サンプルが 0.2 秒未満。ただし Chrome の canvas と ffmpeg のフレームは SSIM 0.9945 で一致しない (baseline も同じ経路で取る必要がある) | T-202、T-205、ADR-0003 |
 | `recordStream` は、最初のフレームを待ってから録画を始めると映像が master と揃う (閃光 0.50 秒、SSIM 0.99 台)。ただし音声が約 −80〜−100 ms ずれ、`master` の offset (50 ms) と skew (80 ms) を超える | T-203、T-301、Q8 |
 | A 方式は同じ環境で 5 回取ると画素単位で一致する (差 0、SSIM 1.0)。正常と劣化は、画素比較・SSIM のどちらでも分かれるが、画素比較は許容値を 2 つ決める必要がある。baseline は自前で管理し、主指標は SSIM、baseline の PNG は `sampleFrames` と同じ経路で取る | ADR-0008、Q4、data-model 4、T-302 |
+| record-stream の録画どうしでは、録画のずれ (−80〜−100 ms) が消え、`audio.offsetMs` は 0 / ±21.4 ms になる。mut_c は +80〜+101 ms、mut_a は seek-sample の t=3 で SSIM 0.668 になり、どちらも検知できる。ただし `golden` の既定閾値では offset (20 ms) が 7 組中 3 組で落ちるので、校正が要る | ADR-0009、Q8、Q9、T-301、T-302 |
+| 実ブラウザで、`baseline:update` → `calibrate` (5 回) → 同条件 5 回が、seek-sample・record-stream の両方で偽陽性ゼロ。mut_a (seek-sample の t=3、SSIM 0.668) と mut_c (record-stream の offset 80 ms、skew 96 ms) で失敗する。record-stream の `avSync.skew` は余裕が 0.6 ms (校正 20 ms、実測 19.4 ms) | T-303、Q10、analysis-spec 5.3 |

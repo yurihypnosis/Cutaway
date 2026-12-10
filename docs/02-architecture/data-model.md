@@ -36,7 +36,7 @@
 ```
 artifacts/<scenario-id>/<run-id>/        run-id = 20261209T031500Z (UTC)
 ├─ recording.webm        record-stream の録画 (web のとき)
-├─ frames/t-0003.000.png 対象のフレーム (サンプルした時刻)
+├─ frames/t-0003.000.png 対象のフレーム (動画の比較では、閾値割れの時刻だけ。seek-sample では、サンプルした全時刻)
 ├─ baseline-frames/t-0003.000.png  基準のフレーム
 ├─ diff/t-0003.000.png   失敗した時刻の差分画像
 ├─ audio.wav             対象の音声 (元のサンプルレート。DualView / Audacity で開く用)
@@ -72,6 +72,7 @@ artifacts/<scenario-id>/<run-id>/        run-id = 20261209T031500Z (UTC)
   "warnings": []
 }
 ```
+- `video.fps` と `video.durationSec`、各サンプルの `frameIndex` は、動画ファイルを比べたときだけ入る。PNG のペア (seek-sample、`compareFrameDirs`) では付かない (ADR-0009)。`audio` も付かない。
 - `video.frameScan` は `video.frameScan: true` のときだけ入る。`markerTimeSec` は `marker.enabled` のときだけ入る (見つからなければ `null`)。
 - 数値は上の例のとおり、実測ログ E2・E3 の値と同じ意味。
 - **`audio.silent`** は、基準か対象のどちらかが無音で offset / corr を測れなかったときだけ `true` で入る (`offsetMs` = 0、`corr` = 0)。`audio.corr` のチェックは `reason: "silent-input"` で失敗する。
@@ -98,14 +99,34 @@ artifacts/<scenario-id>/<run-id>/        run-id = 20261209T031500Z (UTC)
 ## 4. baseline (`baselines/`、P3 の T-302 で実装)
 ```
 baselines/<scenario-id>/
-├─ baseline.json     種類・作成日時・捕捉方式・取った環境 (Chrome / ffmpeg のバージョン)・校正した閾値・録画の回数
+├─ baseline.json     種類・作成日時・捕捉方式・取った環境 (Chrome / ffmpeg のバージョン)・校正した閾値・録画の回数 (下の例)
 ├─ golden/
 │   ├─ frames/t-0003.000.png    サンプルした時刻のフレーム (seek-sample では sampleFrames で取った PNG。ffmpeg の抽出と混ぜない)
-│   ├─ metrics.json             golden を録ったときの測定値
-│   └─ pcm-8k-mono.wav          オフセット・相関の基準 (8kHz mono)
-└─ master.json       master のファイルパスと sha256 (ファイル自体は原則コミットしない)
+│   ├─ recording.webm           record-stream の golden (録画そのもの。seek-sample では無い。ADR-0009)
+│   └─ video.mp4                file ターゲットの golden (baseline:update が対象のファイルをコピーする。名前は baseline.golden で決まる)
+└─ master.json       master のファイルパスと sha256 (ファイル自体は原則コミットしない。まだ作っていない)
 ```
+```json
+{
+  "schemaVersion": 1,
+  "scenarioId": "fixture-record-stream",
+  "kind": "golden",
+  "createdAt": "2026-12-09T12:36:42.000Z",
+  "capture": { "mode": "record-stream" },
+  "env": { "ffmpeg": "8.0.1", "node": "24.18.0", "chrome": "158.0.8127.108" },
+  "calibration": {
+    "runs": 5,
+    "calibratedAt": "2026-12-09T12:40:00.000Z",
+    "worst": { "offsetMsMax": 21.375, "corrMin": 0.9907 },
+    "thresholds": { "offsetMsMax": 42.75, "corrMin": 0.985 }
+  }
+}
+```
+- `capture.mode` は `file` / `seek-sample` / `record-stream`。`calibration` は `calibrate` が書く (`baseline:update` で消える)。測っていない指標のキーは入らない。
+- `baseline.json` は、golden の持ち主のシナリオのフォルダ (`baselines/<持ち主の id>/`) に置く。別のシナリオが `baseline.golden: "../<持ち主の id>/golden"` で共有するときは、持ち主の校正値を使う。
+- `golden/metrics.json` (golden を録ったときの測定値) と `golden/pcm-8k-mono.wav` (オフセット・相関の基準) は、今は作らない。比較のたびに golden から測る (必要になったら足す)。
 - P1 では baseline は「ファイル」で、`compare <baseline-file> <target-file>` で直接比べる。`golden/` の形式は P3 で使う (ADR-0004)。
-- `baseline.json` の閾値は、同条件で 5 回録った結果から算出した値 (T-302)。無ければ analysis-spec 5.2 の既定値を使う。
+- `baseline.json` の閾値は、同条件で 5 回録った結果から算出した値 (T-302)。無ければ analysis-spec 5.2 の既定値を使う。使う順は、既定値 ← `baseline.json` の校正値 ← シナリオの `thresholds`。捕捉方式が違うときは、校正値を使わない。
 - golden の更新は `baseline:update` で明示的に行い、自動では更新しない。
+- **record-stream の golden は録画 (`golden/recording.webm`)、seek-sample の golden は `golden/frames/*.png`。** どちらも、比べる側と同じ経路で取る。録画のずれ (音声が約 −80〜−100 ms) は、同じ経路の golden と比べて相殺する。理由は [ADR-0009](decisions/0009-same-path-baseline-alignment.md)。
 - baseline は自前で管理する (Playwright のスナップショットは使わない)。フレームは、比べる側と同じ経路で取る。`baseline.json` の捕捉方式と環境が、今回の実行と違うときは、警告して `baseline:update` を促す。理由は [ADR-0008](decisions/0008-baseline-self-managed.md)。
