@@ -36,7 +36,7 @@ const scenarioOf = (id: string, mode: "seek-sample" | "record-stream", src: stri
 
 test.describe("T-301 scenario-runner (web)", () => {
   test("TC-301-07 web ターゲットのシナリオが通しで動く @web", async () => {
-    const dirs = { baselines: makeTmpDir("avlab-web-baselines-"), artifacts: makeTmpDir("avlab-web-artifacts-") };
+    const dirs = { baselines: makeTmpDir("cutaway-web-baselines-"), artifacts: makeTmpDir("cutaway-web-artifacts-") };
 
     for (const mode of ["seek-sample", "record-stream"] as const) {
       const id = `web-${mode}`;
@@ -63,7 +63,7 @@ test.describe("T-301 scenario-runner (web)", () => {
   // 校正した閾値と各回の値は、実測ログ (E21) に記録する (標準出力に出す)。
   test("TC-303-04 実ブラウザで、校正後に同条件 5 回が偽陽性ゼロ、差し替えた動画で失敗する @web", async () => {
     test.setTimeout(900_000);
-    const dirs = { baselines: makeTmpDir("avlab-p3-baselines-"), artifacts: makeTmpDir("avlab-p3-artifacts-") };
+    const dirs = { baselines: makeTmpDir("cutaway-p3-baselines-"), artifacts: makeTmpDir("cutaway-p3-artifacts-") };
     const KEY = /^(video\.ssim@|audio\.(offset|corr|lufsDelta|truePeakDelta|duration|silence)|avSync\.skew)/;
     const brief = (checks: { id: string; pass: boolean; actual: unknown }[]) =>
       checks.filter((c) => KEY.test(c.id)).map((c) => `${c.id}=${JSON.stringify(c.actual)}${c.pass ? "" : "(NG)"}`);

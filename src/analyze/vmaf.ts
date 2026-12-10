@@ -10,9 +10,9 @@ import { AnalysisError, probe, run } from "./ffmpeg.ts";
 
 export type VmafSupport = { available: true; bin: string } | { available: false; reason: string };
 
-/** 探す順。`AVLAB_FFMPEG_VMAF` を指定したときは、それだけを使う (明示した指定を黙って別のものにしない)。 */
+/** 探す順。`CUTAWAY_FFMPEG_VMAF` を指定したときは、それだけを使う (明示した指定を黙って別のものにしない)。 */
 export const defaultVmafCandidates = (): string[] => {
-  const explicit = process.env.AVLAB_FFMPEG_VMAF;
+  const explicit = process.env.CUTAWAY_FFMPEG_VMAF;
   if (explicit) return [explicit];
   return ["ffmpeg", "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg", "/usr/local/opt/ffmpeg-full/bin/ffmpeg"];
 };
@@ -57,7 +57,7 @@ export const vmafScore = async (baseline: string, target: string, bin: string): 
     throw new AnalysisError("INPUT", `video fps mismatch: baseline ${b.video.fps} / target ${t.video.fps}`);
   }
 
-  const tmp = await mkdtemp(join(tmpdir(), "avlab-vmaf-"));
+  const tmp = await mkdtemp(join(tmpdir(), "cutaway-vmaf-"));
   try {
     const log = join(tmp, "vmaf.json");
     // libvmaf は、1 つ目の入力を「評価する側 (distorted)」、2 つ目を「基準 (reference)」として読む。PTS は 0 から揃える

@@ -19,9 +19,9 @@ const RUNNER = resolve(import.meta.dirname, "../../src/cli/run-scenario.ts");
 
 type Dirs = { scenarios: string; baselines: string; artifacts: string };
 const makeDirs = (): Dirs => ({
-  scenarios: makeTmpDir("avlab-scenarios-"),
-  baselines: makeTmpDir("avlab-baselines-"),
-  artifacts: makeTmpDir("avlab-artifacts-"),
+  scenarios: makeTmpDir("cutaway-scenarios-"),
+  baselines: makeTmpDir("cutaway-baselines-"),
+  artifacts: makeTmpDir("cutaway-artifacts-"),
 });
 
 /** `scenarios/<id>.ts` を素のオブジェクトで書く (ランナーが defineScenario で検証する)。 */
@@ -142,8 +142,8 @@ describe("T-301 frame-pairs", () => {
   let masterDir: string;
   let mutADir: string;
   beforeAll(() => {
-    masterDir = makeTmpDir("avlab-pairs-master-");
-    mutADir = makeTmpDir("avlab-pairs-muta-");
+    masterDir = makeTmpDir("cutaway-pairs-master-");
+    mutADir = makeTmpDir("cutaway-pairs-muta-");
     mkdirSync(join(masterDir, "frames"));
     mkdirSync(join(mutADir, "frames"));
     for (const t of TIMES) {
@@ -153,7 +153,7 @@ describe("T-301 frame-pairs", () => {
   });
 
   it("TC-301-04 compareFramePairs が PNG ペアで比べ、閾値割れの差分画像を保存する", async () => {
-    const outDir = makeTmpDir("avlab-pairs-out-");
+    const outDir = makeTmpDir("cutaway-pairs-out-");
     const samples = await compareFramePairs(masterDir, mutADir, TIMES, { ssimMin: 0.99, outDir });
     expect(samples.map((s) => s.t)).toEqual(TIMES);
     for (const s of samples) {
@@ -166,7 +166,7 @@ describe("T-301 frame-pairs", () => {
     expect(samples.find((s) => s.t === 3)?.diffPng).toBe(join(outDir, "diff", frameName(3)));
 
     // 基準どうし: 全点 ≥ 0.9999 で、outDir には何も書かない
-    const quietDir = makeTmpDir("avlab-pairs-quiet-");
+    const quietDir = makeTmpDir("cutaway-pairs-quiet-");
     const same = await compareFramePairs(masterDir, masterDir, TIMES, { ssimMin: 0.99, outDir: quietDir });
     for (const s of same) expect(s.ssim, `t=${s.t}`).toBeGreaterThanOrEqual(0.9999);
     expect(readdirSync(quietDir)).toEqual([]);
@@ -192,7 +192,7 @@ describe("T-301 frame-pairs", () => {
   });
 
   it("TC-301-06 PNG が欠けていると INPUT エラー", async () => {
-    const partial = makeTmpDir("avlab-pairs-partial-");
+    const partial = makeTmpDir("cutaway-pairs-partial-");
     cpSync(masterDir, partial, { recursive: true });
     rmSync(join(partial, "frames", frameName(3)));
     const err = await compareFramePairs(partial, mutADir, [3], { ssimMin: 0.99 }).catch((e: unknown) => e);

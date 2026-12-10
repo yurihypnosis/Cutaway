@@ -10,7 +10,7 @@ import { FIX, makeTmpDir } from "./helpers/fixtures.ts";
 // ケース定義: docs/02-architecture/test-cases/p2-p6-outline.md
 // T-303: HTML レポート。ここは `file` ターゲット (ネット不要)。実ブラウザでの P3 完了条件は tests/web/scenario.spec.ts。
 
-const dirs = () => ({ baselines: makeTmpDir("avlab-baselines-"), artifacts: makeTmpDir("avlab-artifacts-") });
+const dirs = () => ({ baselines: makeTmpDir("cutaway-baselines-"), artifacts: makeTmpDir("cutaway-artifacts-") });
 const scenarioOf = (id: string, target: string) =>
   defineScenario({
     id,
@@ -67,7 +67,7 @@ describe("T-303 report", () => {
   });
 
   it("TC-303-02 失敗したチェックが先頭に並ぶ", async () => {
-    const runDir = makeTmpDir("avlab-report-order-");
+    const runDir = makeTmpDir("cutaway-report-order-");
     const checks: Check[] = [
       { id: "check.a", pass: true, actual: 1, limit: { min: 0 } },
       { id: "check.b", pass: false, actual: 2, limit: { max: 1 }, reason: "too big" },

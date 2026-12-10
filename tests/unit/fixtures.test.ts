@@ -11,7 +11,7 @@ const generate = (dir: string) => execFileSync("bash", [MAKE_FIXTURES, dir], { s
 
 describe("T-101 fixtures", () => {
   // 2 回目の生成先。TC-101-06 と TC-101-09 で共有する (生成に時間がかかるため)
-  const second = makeTmpDir("avlab-fixtures-");
+  const second = makeTmpDir("cutaway-fixtures-");
   const before: Record<string, { v: string; a: string }> = {};
 
   beforeAll(() => {

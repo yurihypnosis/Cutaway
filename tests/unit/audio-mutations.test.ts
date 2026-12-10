@@ -103,7 +103,7 @@ describe("T-109 audio-mutations", () => {
   });
 
   it("TC-109-06 無音の入力は audio.corr が silent-input で失敗", async () => {
-    const silentFile = join(makeTmpDir("avlab-amut-"), "silent.m4a");
+    const silentFile = join(makeTmpDir("cutaway-amut-"), "silent.m4a");
     ff(["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-t", "10", "-c:a", "aac", silentFile]);
     const target = await measureTarget(silentFile);
     expect(target.silent).toBe(true);

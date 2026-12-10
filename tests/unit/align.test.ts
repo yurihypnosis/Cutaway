@@ -26,7 +26,7 @@ const audioOnly = (name: string, af: string[], extra: string[] = []): string => 
 };
 
 beforeAll(async () => {
-  dir = makeTmpDir("avlab-align-");
+  dir = makeTmpDir("cutaway-align-");
   [master, clean, gain, delay, lowbr] = await Promise.all([
     decodePcm(FIX.master),
     decodePcm(FIX.clean),

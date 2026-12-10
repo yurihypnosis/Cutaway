@@ -15,7 +15,7 @@ let delay: Loud;
 let lowbr: Loud;
 
 beforeAll(async () => {
-  dir = makeTmpDir("avlab-loud-");
+  dir = makeTmpDir("cutaway-loud-");
   [master, gain, delay, lowbr] = await Promise.all([
     measureLoudness(FIX.master),
     measureLoudness(FIX.mutB),

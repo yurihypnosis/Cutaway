@@ -24,14 +24,14 @@ const openPlayer = async (page: Page) => {
 test.describe("T-202 seek-sample", () => {
   test("TC-202-01 同じ t を 2 回取ると同一フレーム @web", async ({ page }) => {
     await openPlayer(page);
-    const [a] = await sampleFrames(page, [3], makeTmpDir("avlab-seek-"));
-    const [b] = await sampleFrames(page, [3], makeTmpDir("avlab-seek-"));
+    const [a] = await sampleFrames(page, [3], makeTmpDir("cutaway-seek-"));
+    const [b] = await sampleFrames(page, [3], makeTmpDir("cutaway-seek-"));
     expect(await frameSsim(a!, b!)).toBeGreaterThanOrEqual(0.9999);
   });
 
   test("TC-202-02 t=0.5 が閃光フレーム @web", async ({ page }) => {
     await openPlayer(page);
-    const [png] = await sampleFrames(page, [0.5], makeTmpDir("avlab-seek-"));
+    const [png] = await sampleFrames(page, [0.5], makeTmpDir("cutaway-seek-"));
     const frames = frameYavg(png!);
     expect(frames).toHaveLength(1);
     expect(frames[0]!.yavg).toBeGreaterThanOrEqual(200);
@@ -39,7 +39,7 @@ test.describe("T-202 seek-sample", () => {
 
   test("TC-202-03 PNG が動画の解像度 640x360 @web", async ({ page }) => {
     await openPlayer(page);
-    const [png] = await sampleFrames(page, [2], makeTmpDir("avlab-seek-"));
+    const [png] = await sampleFrames(page, [2], makeTmpDir("cutaway-seek-"));
     const v = probeRaw(png!).streams.find((s) => s.codec_type === "video");
     expect(v?.width).toBe(640);
     expect(v?.height).toBe(360);
@@ -49,7 +49,7 @@ test.describe("T-202 seek-sample", () => {
     await openPlayer(page);
     const times = [1, 2, 3, 4, 5, 6, 7, 8, 9];
     const t0 = Date.now();
-    const files = await sampleFrames(page, times, makeTmpDir("avlab-seek-"));
+    const files = await sampleFrames(page, times, makeTmpDir("cutaway-seek-"));
     const sec = (Date.now() - t0) / 1000;
     console.log(`seek-sample: 9 サンプルの所要時間 ${sec.toFixed(2)} 秒`);
     expect(files).toHaveLength(9);

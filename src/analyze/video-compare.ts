@@ -133,7 +133,7 @@ export const compareFramesAt = async (
   if (!video) throw new AnalysisError("INPUT", `映像のストリームがない: ${baseline}`);
   const lastIndex = (video.frames ?? Math.round(durationSec * video.fps)) - 1;
 
-  const tmp = await mkdtemp(join(tmpdir(), "avlab-pair-"));
+  const tmp = await mkdtemp(join(tmpdir(), "cutaway-pair-"));
   try {
     const samples: FrameSample[] = [];
     for (const t of times) {

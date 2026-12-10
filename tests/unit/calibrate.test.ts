@@ -18,9 +18,9 @@ const CLI = (name: string) => resolve(import.meta.dirname, `../../src/cli/${name
 
 type Dirs = { scenarios: string; baselines: string; artifacts: string };
 const makeDirs = (): Dirs => ({
-  scenarios: makeTmpDir("avlab-scenarios-"),
-  baselines: makeTmpDir("avlab-baselines-"),
-  artifacts: makeTmpDir("avlab-artifacts-"),
+  scenarios: makeTmpDir("cutaway-scenarios-"),
+  baselines: makeTmpDir("cutaway-baselines-"),
+  artifacts: makeTmpDir("cutaway-artifacts-"),
 });
 
 const writeScenario = (dirs: Dirs, fileId: string, body: unknown): void => {
@@ -88,7 +88,7 @@ describe("T-302 baseline-update", () => {
     expect(readJson<Meta>(join(dirs.baselines, id, "baseline.json")).calibration).toBeUndefined();
 
     // golden が baselines/<id>/ の外、または別のシナリオの golden を共有するものは、拒否して何も書き換えない
-    const outside = join(makeTmpDir("avlab-outside-"), "golden.mp4");
+    const outside = join(makeTmpDir("cutaway-outside-"), "golden.mp4");
     writeFileSync(outside, readFileSync(FIX.master));
     writeScenario(dirs, "outside", fileScenario("outside", FIX.mutA, outside));
     writeScenario(dirs, "shared", fileScenario("shared", FIX.master, `../${id}/golden/video.mp4`));

@@ -161,7 +161,7 @@ describe("T-305 test-report", () => {
   });
 
   it("TC-305-05 実行環境が載り、入力の JSON が壊れていれば INPUT エラーになる", async () => {
-    const dir = makeTmpDir("avlab-testreport-");
+    const dir = makeTmpDir("cutaway-testreport-");
     writeFileSync(join(dir, "vitest.json"), JSON.stringify(vitestJson({ "tests/unit/a.test.ts": [{ title: tc("105-01 a"), status: "passed" }] })));
     writeFileSync(
       join(dir, "meta.json"),

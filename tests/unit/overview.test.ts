@@ -42,7 +42,7 @@ const scenarioOf = (id: string, target: string) =>
     baseline: { golden: FIX.master },
     video: { timestamps: [1, 3, 5, 7] },
   });
-const dirs = () => ({ baselines: makeTmpDir("avlab-baselines-"), artifacts: makeTmpDir("avlab-artifacts-") });
+const dirs = () => ({ baselines: makeTmpDir("cutaway-baselines-"), artifacts: makeTmpDir("cutaway-artifacts-") });
 
 describe("T-306 regression-overview", () => {
   it("TC-306-01 失敗したチェックが日本語の要約になる", () => {
@@ -79,7 +79,7 @@ describe("T-306 regression-overview", () => {
   });
 
   it("TC-306-03 一覧が複数シナリオの最新 run を並べ、失敗が先頭、要約と詳細へのリンクがある", async () => {
-    const a = makeTmpDir("avlab-ov-");
+    const a = makeTmpDir("cutaway-ov-");
     const runA = mkRun(a, "a-ok", 1, PASS);
     const runB = mkRun(a, "b-ng", 1, FAIL);
     mkRun(a, "c-ok", 1, PASS);
@@ -96,7 +96,7 @@ describe("T-306 regression-overview", () => {
   });
 
   it("TC-306-04 前回との比較と、直近 10 回の合否の履歴が出る", async () => {
-    const a = makeTmpDir("avlab-ov-");
+    const a = makeTmpDir("cutaway-ov-");
     [PASS, PASS, FAIL].forEach((c, i) => mkRun(a, "s-new", i + 1, c));
     [FAIL, FAIL].forEach((c, i) => mkRun(a, "s-still", i + 1, c));
     [FAIL, PASS].forEach((c, i) => mkRun(a, "s-rec", i + 1, c));
@@ -121,7 +121,7 @@ describe("T-306 regression-overview", () => {
   });
 
   it("TC-306-05 読めない run があっても一覧は作られ、値は HTML エスケープされる", async () => {
-    const a = makeTmpDir("avlab-ov-");
+    const a = makeTmpDir("cutaway-ov-");
     mkRun(a, "good", 1, [ng("audio.corr", 0.9, { min: 0.99 }, "<script>alert(1)</script>")]);
     mkRun(a, "bad", 1, PASS);
     mkRun(a, "bad", 2, PASS, true); // 最新の result.json が壊れている
@@ -145,7 +145,7 @@ describe("T-306 regression-overview", () => {
     expect(trendOf(html, "ov-mut-a")).toBe("first-fail");
     expect([...html.matchAll(/<tr data-scenario="([^"]+)"/g)].map((m) => m[1])).toEqual(["ov-mut-a", "ov-clean"]);
 
-    const e = await buildOverview(makeTmpDir("avlab-ov-empty-")).then(
+    const e = await buildOverview(makeTmpDir("cutaway-ov-empty-")).then(
       () => undefined,
       (x: unknown) => x,
     );
