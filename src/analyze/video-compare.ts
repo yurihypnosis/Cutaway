@@ -1,6 +1,7 @@
+import { existsSync } from "node:fs";
 import { copyFile, mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { AnalysisError, probe, run } from "./ffmpeg.ts";
 import { DEFAULT_THRESHOLDS } from "./thresholds.ts";
 import type { FrameSample, FrameScan, Mask, SsimInterval, VideoOptions } from "./types.ts";
@@ -75,7 +76,7 @@ const saveTargetFrame = async (baselinePng: string, targetPng: string, outPng: s
   await mkdir(dirname(outPng), { recursive: true });
   const [b, t] = await Promise.all([pngSize(baselinePng), pngSize(targetPng)]);
   if (b.width === t.width && b.height === t.height) {
-    await copyFile(targetPng, outPng);
+    await copyUnlessSame(targetPng, outPng);
     return;
   }
   await run(["-v", "error", "-y", "-i", targetPng, "-vf", `scale=${b.width}:${b.height}:flags=bicubic`, "-frames:v", "1", outPng]);
@@ -83,6 +84,35 @@ const saveTargetFrame = async (baselinePng: string, targetPng: string, outPng: s
 
 /** ファイル名に使う時刻。小数 3 桁、整数部 4 桁 (`0003.000`) */
 const timeLabel = (t: number) => `t-${t.toFixed(3).padStart(8, "0")}.png`;
+
+/** `<dir>/frames/t-<時刻>.png`。`sampleFrames` の出力と同じ置き場所・名前 (data-model 4)。 */
+export const framePath = (dir: string, t: number): string => join(dir, "frames", timeLabel(t));
+
+/** 同じファイルへのコピーは、中身を壊すので飛ばす (出力先が対象のフレームの置き場と同じとき) */
+const copyUnlessSame = async (src: string, dest: string): Promise<void> => {
+  await mkdir(dirname(dest), { recursive: true });
+  if (resolve(src) !== resolve(dest)) await copyFile(src, dest);
+};
+
+/**
+ * 1 組の PNG (基準と対象) の SSIM を測る。`outDir` を指定すると、SSIM が `ssimMin` を下回ったときだけ
+ * `frames/` (対象)、`baseline-frames/` (基準)、`diff/` (差分) を保存する (data-model 2)。
+ */
+const measurePair = async (
+  basePng: string,
+  targetPng: string,
+  t: number,
+  opts: { ssimMin: number; masks: Mask[]; outDir?: string | undefined },
+): Promise<{ ssim: number; diffPng?: string }> => {
+  const ssim = await frameSsim(basePng, targetPng, { masks: opts.masks });
+  if (!opts.outDir || ssim >= opts.ssimMin) return { ssim };
+  const name = timeLabel(t);
+  const diffPng = join(opts.outDir, "diff", name);
+  await writeDiff(basePng, targetPng, diffPng, opts.masks);
+  await copyUnlessSame(basePng, join(opts.outDir, "baseline-frames", name));
+  await saveTargetFrame(basePng, targetPng, join(opts.outDir, "frames", name));
+  return { ssim, diffPng };
+};
 
 /**
  * 各時刻のフレームを別々に抽出して比べる (フレームペア方式。fps 変換はしない、ADR-0007)。
@@ -103,7 +133,7 @@ export const compareFramesAt = async (
   if (!video) throw new AnalysisError("INPUT", `映像のストリームがない: ${baseline}`);
   const lastIndex = (video.frames ?? Math.round(durationSec * video.fps)) - 1;
 
-  const tmp = await mkdtemp(join(tmpdir(), "avlab-pair-"));
+  const tmp = await mkdtemp(join(tmpdir(), "cutaway-pair-"));
   try {
     const samples: FrameSample[] = [];
     for (const t of times) {
@@ -113,17 +143,13 @@ export const compareFramesAt = async (
       await extractFrame(baseline, t, basePng);
       await extractFrame(target, t, targetPng);
 
-      const ssim = await frameSsim(basePng, targetPng, { masks });
-      const sample: FrameSample = { t, frameIndex: Math.min(Math.round(t * video.fps), lastIndex), ssim };
-
-      if (opts.outDir && ssim < ssimMin) {
-        const diffPng = join(opts.outDir, "diff", name);
-        await writeDiff(basePng, targetPng, diffPng, masks);
-        await copyFile(basePng, await ensureDir(join(opts.outDir, "baseline-frames", name)));
-        await saveTargetFrame(basePng, targetPng, join(opts.outDir, "frames", name));
-        sample.diffPng = diffPng;
-      }
-      samples.push(sample);
+      const { ssim, diffPng } = await measurePair(basePng, targetPng, t, { ssimMin, masks, outDir: opts.outDir });
+      samples.push({
+        t,
+        frameIndex: Math.min(Math.round(t * video.fps), lastIndex),
+        ssim,
+        ...(diffPng === undefined ? {} : { diffPng }),
+      });
     }
     return samples;
   } finally {
@@ -131,9 +157,30 @@ export const compareFramesAt = async (
   }
 };
 
-const ensureDir = async (file: string): Promise<string> => {
-  await mkdir(dirname(file), { recursive: true });
-  return file;
+/**
+ * 保存済みの PNG のペアを比べる (ADR-0009)。基準と対象の `<dir>/frames/t-<時刻>.png` どうしを、
+ * ffmpeg で動画から抽出せずに比べる。seek-sample の PNG (Chrome の canvas) は、ffmpeg の抽出と混ぜない (ADR-0008)。
+ * `outDir` の扱いは `compareFramesAt` と同じ。`outDir` が対象のディレクトリと同じでもよい (同じファイルは上書きしない)。
+ */
+export const compareFramePairs = async (
+  baselineDir: string,
+  targetDir: string,
+  times: number[],
+  opts: VideoOptions = {},
+): Promise<FrameSample[]> => {
+  const ssimMin = opts.ssimMin ?? DEFAULT_THRESHOLDS.golden.ssimMin;
+  const masks = opts.masks ?? [];
+  const samples: FrameSample[] = [];
+  for (const t of times) {
+    const basePng = framePath(baselineDir, t);
+    const targetPng = framePath(targetDir, t);
+    for (const png of [basePng, targetPng]) {
+      if (!existsSync(png)) throw new AnalysisError("INPUT", `フレームの PNG がない: ${png}`);
+    }
+    const { ssim, diffPng } = await measurePair(basePng, targetPng, t, { ssimMin, masks, outDir: opts.outDir });
+    samples.push({ t, ssim, ...(diffPng === undefined ? {} : { diffPng }) });
+  }
+  return samples;
 };
 
 // --- 全フレームスキャン (analysis-spec 2.5) ---

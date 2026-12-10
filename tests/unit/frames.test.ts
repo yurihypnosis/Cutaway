@@ -10,7 +10,7 @@ import { frameYavg, probeRaw, streamMd5 } from "./helpers/media.ts";
 
 let dir: string;
 beforeAll(() => {
-  dir = makeTmpDir("avlab-frames-");
+  dir = makeTmpDir("cutaway-frames-");
 });
 
 const yavgOf = (png: string) => frameYavg(png)[0]!.yavg;

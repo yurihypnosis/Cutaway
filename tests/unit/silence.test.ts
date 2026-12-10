@@ -18,7 +18,7 @@ const make = (name: string, input: string[], af?: string[]): string => {
 };
 
 beforeAll(() => {
-  dir = makeTmpDir("avlab-silence-");
+  dir = makeTmpDir("cutaway-silence-");
 });
 
 const near = (actual: number, expected: number, tol: number) =>

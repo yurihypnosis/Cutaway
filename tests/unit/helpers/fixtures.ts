@@ -28,4 +28,4 @@ export const FIX = {
   mutD: fixturePath("mut_d_lowbr"),
 } as const;
 
-export const makeTmpDir = (prefix = "avlab-") => mkdtempSync(join(tmpdir(), prefix));
+export const makeTmpDir = (prefix = "cutaway-") => mkdtempSync(join(tmpdir(), prefix));

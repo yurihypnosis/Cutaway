@@ -28,7 +28,7 @@ let fps25: string;
 let noFlash: string;
 
 beforeAll(() => {
-  dir = makeTmpDir("avlab-compare-");
+  dir = makeTmpDir("cutaway-compare-");
   fps25 = join(dir, "fps25.mp4");
   ff(["-i", FIX.master, "-vf", "fps=25", ...ENC, fps25]);
   noFlash = join(dir, "noflash.mp4");

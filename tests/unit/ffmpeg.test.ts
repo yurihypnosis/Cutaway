@@ -126,7 +126,7 @@ describe("T-102 ffmpeg-wrapper", () => {
 
   it("TC-102-13 timeoutMs を超えたら kill して EXEC エラー", async () => {
     // 他のプロセスと見分けるため、引数に一意の文字列を入れる
-    const marker = `avlab-timeout-${process.pid}-${Date.now()}`;
+    const marker = `cutaway-timeout-${process.pid}-${Date.now()}`;
     const args = [
       "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=30",
       "-t", "60", "-metadata", `title=${marker}`, "-f", "null", "-",

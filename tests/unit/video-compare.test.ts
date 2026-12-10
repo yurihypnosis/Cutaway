@@ -20,7 +20,7 @@ let redTwo: string; // t=3.0 の 2 フレームを赤に
 let redThree: string; // t=3.0 の 2 フレームと t=6.0 の 1 フレームを赤に
 
 beforeAll(() => {
-  dir = makeTmpDir("avlab-vcmp-");
+  dir = makeTmpDir("cutaway-vcmp-");
   const enc = ["-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", "-g", "30", "-an"];
   small = join(dir, "small.mp4");
   ff(["-i", FIX.master, "-vf", "scale=320:180", ...enc, small]);

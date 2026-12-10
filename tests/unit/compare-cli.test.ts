@@ -10,7 +10,7 @@ import { FIX, makeTmpDir } from "./helpers/fixtures.ts";
 const CLI = resolve(import.meta.dirname, "../../src/cli/compare.ts");
 
 const runCli = (args: string[], env: NodeJS.ProcessEnv = process.env) => {
-  const out = makeTmpDir("avlab-cli-");
+  const out = makeTmpDir("cutaway-cli-");
   const r = spawnSync(process.execPath, [CLI, ...args, "--out", out], { encoding: "utf8", env });
   return { status: r.status, stdout: r.stdout, stderr: r.stderr, out };
 };

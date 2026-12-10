@@ -53,7 +53,7 @@ const tryAutoplay = (page: Page, muted: boolean): Promise<string> =>
 const canvasProbe = (page: Page): Promise<CanvasResult> => page.evaluate(() => (window as any).spike.canvasProbe());
 
 const saveRecording = (r: RecordResult, name: string): string => {
-  const dir = makeTmpDir("avlab-spike-");
+  const dir = makeTmpDir("cutaway-spike-");
   const file = join(dir, name);
   writeFileSync(file, Buffer.from(r.base64, "base64"));
   return file;

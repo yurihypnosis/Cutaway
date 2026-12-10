@@ -27,7 +27,7 @@ const openPlayer = async (page: Page) => {
 test.describe("T-203 record-stream", () => {
   test("TC-203-01 5 秒録ると webm と wav ができ長さが 5±0.5 秒 @web", async ({ page }) => {
     await openPlayer(page);
-    const outDir = makeTmpDir("avlab-rec-");
+    const outDir = makeTmpDir("cutaway-rec-");
     const { webm, wav } = await recordStream(page, 5, outDir);
     expect(existsSync(webm)).toBe(true);
     expect(existsSync(wav)).toBe(true);
@@ -39,7 +39,7 @@ test.describe("T-203 record-stream", () => {
 
   test("TC-203-02 recording.webm を probe で読め映像と音声がある @web", async ({ page }) => {
     await openPlayer(page);
-    const { webm } = await recordStream(page, 5, makeTmpDir("avlab-rec-"));
+    const { webm } = await recordStream(page, 5, makeTmpDir("cutaway-rec-"));
     const info = await probe(webm);
     expect(info.video).toBeDefined();
     expect(info.audio).toBeDefined();
@@ -48,7 +48,7 @@ test.describe("T-203 record-stream", () => {
 
   test("TC-203-03 compare(master, recording.webm) が master プロファイルで動く @web", async ({ page }) => {
     await openPlayer(page);
-    const { webm } = await recordStream(page, 5, makeTmpDir("avlab-rec-"));
+    const { webm } = await recordStream(page, 5, makeTmpDir("cutaway-rec-"));
     const { metrics, result } = await compare(FIX.master, webm, {
       profile: "master",
       thresholds: DEFAULT_THRESHOLDS.master,

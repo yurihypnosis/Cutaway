@@ -17,7 +17,7 @@ let noFlash: string;
 let twoFlashes: string;
 
 beforeAll(() => {
-  dir = makeTmpDir("avlab-marker-");
+  dir = makeTmpDir("cutaway-marker-");
   noFlash = join(dir, "noflash.mp4");
   ff(["-f", "lavfi", "-i", SRC, ...ENC, noFlash]);
   twoFlashes = join(dir, "twoflashes.mp4");

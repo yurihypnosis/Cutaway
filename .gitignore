@@ -4,5 +4,6 @@ artifacts/
 .auth/
 test-results/
 playwright-report/
+reports/
 .DS_Store
 *.log
