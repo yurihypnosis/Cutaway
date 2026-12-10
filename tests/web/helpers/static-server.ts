@@ -23,7 +23,7 @@ const resolveFile = (pathname: string): string | undefined => {
 
 export type StaticServer = { origin: string; close: () => Promise<void> };
 
-export const startStaticServer = async (): Promise<StaticServer> => {
+export const startStaticServer = async (port = 0): Promise<StaticServer> => {
   if (!existsSync(join(MEDIA_DIR, "master.mp4"))) {
     throw new Error("fixtures/master.mp4 がありません。先に `pnpm fixtures` を実行してください");
   }
@@ -56,7 +56,7 @@ export const startStaticServer = async (): Promise<StaticServer> => {
     res.writeHead(200, { "Content-Type": type, "Accept-Ranges": "bytes", "Content-Length": size });
     createReadStream(file).pipe(res);
   });
-  await new Promise<void>((ok) => server.listen(0, "127.0.0.1", ok));
+  await new Promise<void>((ok) => server.listen(port, "127.0.0.1", ok));
   const addr = server.address();
   if (addr === null || typeof addr === "string") throw new Error("サーバのポートを取得できません");
   return {

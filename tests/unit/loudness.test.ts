@@ -53,8 +53,9 @@ describe("T-106 audio-loudness", () => {
 
   it("TC-106-04 mut_d の LUFS はほとんど動かない (音量では検知できない)", () => {
     const d = lowbr.integratedLufs - master.integratedLufs;
-    expect(d).toBeGreaterThanOrEqual(0.2);
-    expect(d).toBeLessThanOrEqual(0.6);
+    // 向きは ffmpeg のバージョンで変わる (8.0.1 は +0.4、9.1 は −0.455。E22)。大きさで見る
+    expect(Math.abs(d)).toBeGreaterThanOrEqual(0.2);
+    expect(Math.abs(d)).toBeLessThanOrEqual(0.6);
   });
 
   it("TC-106-05 mut_c (遅延) は音量が変わらない", () => {

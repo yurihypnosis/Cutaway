@@ -41,7 +41,8 @@ export type Check = {
 
 export type FrameSample = {
   t: number;
-  frameIndex: number;
+  /** 動画から抽出したときだけ。PNG のペア (seek-sample) では付かない */
+  frameIndex?: number;
   ssim: number;
   /** 差分画像の PNG のパス (出力先を指定したときだけ) */
   diffPng?: string;
@@ -87,8 +88,9 @@ export type Metrics = {
   video: {
     width: number;
     height: number;
-    fps: number;
-    durationSec: number;
+    /** fps と durationSec は、動画ファイルを比べたときだけ。PNG のペア (seek-sample) では付かない */
+    fps?: number;
+    durationSec?: number;
     samples: FrameSample[];
     frameScan?: FrameScan;
     markerTimeSec?: number | null;

@@ -46,7 +46,7 @@ type ExecFailure = Error & {
 const MAX_BUFFER = 1 << 28;
 
 // stdout はバイナリ (PCM など) のことがあるので、Buffer のまま受け取る。stderr は常に文字列にする。
-const execRaw = (cmd: "ffmpeg" | "ffprobe", args: string[], timeoutMs?: number): Promise<ExecRawResult> =>
+const execRaw = (cmd: string, args: string[], timeoutMs?: number): Promise<ExecRawResult> =>
   new Promise((resolve, reject) => {
     const child = execFile(
       cmd,
@@ -90,7 +90,7 @@ const execRaw = (cmd: "ffmpeg" | "ffprobe", args: string[], timeoutMs?: number):
     child.stdin?.end();
   });
 
-const exec = async (cmd: "ffmpeg" | "ffprobe", args: string[], timeoutMs?: number): Promise<ExecResult> => {
+const exec = async (cmd: string, args: string[], timeoutMs?: number): Promise<ExecResult> => {
   const r = await execRaw(cmd, args, timeoutMs);
   return { stdout: r.stdout.toString("utf8"), stderr: r.stderr };
 };
@@ -101,9 +101,12 @@ const withCallerArgs = (e: unknown, args: string[]): never => {
   throw e;
 };
 
-/** ffmpeg を実行する。終了コードが 0 以外なら AnalysisError (EXEC)。stdin は使わない。 */
-export const run = (args: string[], opts: { timeoutMs?: number } = {}): Promise<ExecResult> =>
-  exec("ffmpeg", ["-nostdin", ...args], opts.timeoutMs).catch((e: unknown) => withCallerArgs(e, args));
+/**
+ * ffmpeg を実行する。終了コードが 0 以外なら AnalysisError (EXEC)。stdin は使わない。
+ * `bin` は ffmpeg の実行ファイル (既定は PATH の `ffmpeg`)。libvmaf 対応の ffmpeg-full (keg-only) を呼ぶときだけ指定する (T-304)。
+ */
+export const run = (args: string[], opts: { timeoutMs?: number; bin?: string } = {}): Promise<ExecResult> =>
+  exec(opts.bin ?? "ffmpeg", ["-nostdin", ...args], opts.timeoutMs).catch((e: unknown) => withCallerArgs(e, args));
 
 /** `run` と同じだが、stdout を Buffer のまま返す (`-f f32le -` で PCM を受け取るとき用)。 */
 export const runBinary = (args: string[], opts: { timeoutMs?: number } = {}): Promise<ExecRawResult> =>

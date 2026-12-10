@@ -13,7 +13,7 @@ import type {
   TargetAudioMetrics,
 } from "./types.ts";
 import { videoChecks } from "./video-checks.ts";
-import { compareFramesAt, scanAllFrames } from "./video-compare.ts";
+import { compareFramePairs, compareFramesAt, framePath, scanAllFrames } from "./video-compare.ts";
 
 // 映像・音声・同期の比較をまとめる入口。`analyze` は capture・ブラウザ・シナリオを知らない (NFR-2)。
 // 結果から metrics.json / result.json を書くのは呼び出し側。ここは値を返すだけ。
@@ -137,6 +137,48 @@ export const compare = async (
       profile: options.profile,
       checks,
       warnings,
+    },
+  };
+};
+
+/**
+ * 保存済みの PNG のペア (seek-sample) を比べる、映像だけの入口 (ADR-0009)。
+ * 基準と対象の `<dir>/frames/t-<時刻>.png` どうしを `compareFramePairs` で比べ、`videoChecks` で判定する。
+ * 音声・マーカー・全フレームスキャンは見ない (PNG には音声がなく、フレームの列でもない)。`metrics.audio` は付かない。
+ */
+export const compareFrameDirs = async (
+  baselineDir: string,
+  targetDir: string,
+  options: CompareOptions,
+): Promise<CompareResult> => {
+  const { times, masks } = options.video;
+  if (times.length === 0) throw new AnalysisError("INPUT", "比べる時刻が 0 件 (video.times が空)");
+  const { thresholds: t } = options;
+
+  const samples = await compareFramePairs(baselineDir, targetDir, times, {
+    ssimMin: t.ssimMin,
+    masks,
+    ...(options.outDir === undefined ? {} : { outDir: options.outDir }),
+  });
+  const { video } = await probe(framePath(targetDir, times[0]!)); // 解像度 (PNG の寸法)
+  if (!video) throw new AnalysisError("INPUT", `画像として読めない: ${framePath(targetDir, times[0]!)}`);
+  const checks: Check[] = videoChecks(samples, undefined, t);
+
+  return {
+    metrics: {
+      schemaVersion: 1,
+      tool: { ffmpeg: await ffmpegVersion(), node: process.versions.node },
+      baseline: { kind: options.profile, file: baselineDir },
+      target: { file: targetDir },
+      video: { width: video.width, height: video.height, samples },
+      warnings: [],
+    },
+    result: {
+      schemaVersion: 1,
+      pass: checks.every((c) => c.pass),
+      profile: options.profile,
+      checks,
+      warnings: [],
     },
   };
 };

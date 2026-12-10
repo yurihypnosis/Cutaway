@@ -6,9 +6,11 @@
   </head>
   <body>
     <!-- 自前の簡易プレーヤー。master.mp4 を同一オリジンで再生し、捕捉の可否を試すためのヘルパを window.spike に公開する。 -->
-    <video id="v" src="/master.mp4" playsinline preload="auto" width="640" height="360"></video>
+    <video id="v" playsinline preload="auto" width="640" height="360"></video>
     <script>
       const v = document.getElementById("v");
+      // 再生する素材は ?src=<名前>.mp4 で選ぶ (既定は master.mp4)。静的サーバの許可リストにある名前だけ配られる。
+      v.src = "/" + (new URLSearchParams(location.search).get("src") ?? "master.mp4");
 
       const MIME_CANDIDATES = [
         "video/webm;codecs=vp9,opus",

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { DEFAULT_THRESHOLDS } from "../analyze/thresholds.ts";
-import type { CompareOptions } from "../analyze/types.ts";
+import type { CompareOptions, Thresholds } from "../analyze/types.ts";
 
 // シナリオの定義と検証 (data-model 1)。型の正はここ。`config` は `analyze` の型を参照してよい (逆は不可)。
 // タイポを見逃さないよう、全てのオブジェクトで未知のキーを拒否する。
@@ -77,13 +77,43 @@ export const defineScenario = (input: ScenarioInput): Scenario => ScenarioSchema
 // 0.1 刻みなどで 0.30000000000000004 にならないよう、6 桁に丸める
 const round6 = (v: number): number => Math.round(v * 1e6) / 1e6;
 
+// --- baseline.json (data-model 4。ADR-0008) ---
+
+/** golden を取った方式。`file` は、ファイルそのものを基準にするとき (P1 のオフライン比較) */
+export const BASELINE_MODES = ["file", "seek-sample", "record-stream"] as const;
+export type BaselineMode = (typeof BASELINE_MODES)[number];
+
+export const BaselineMetaSchema = z.strictObject({
+  schemaVersion: z.literal(1),
+  scenarioId: z.string(),
+  kind: z.literal("golden"),
+  createdAt: z.string(),
+  capture: z.strictObject({ mode: z.enum(BASELINE_MODES) }),
+  /** golden を取った環境。今の環境と違うときは警告して baseline:update を促す */
+  env: z.strictObject({ ffmpeg: z.string(), node: z.string(), chrome: z.string().optional() }),
+  /** `calibrate` が保存する。baseline:update で golden を取り直すと消える */
+  calibration: z
+    .strictObject({
+      runs: z.number().int().positive(),
+      calibratedAt: z.string(),
+      worst: ThresholdsSchema,
+      thresholds: ThresholdsSchema,
+    })
+    .optional(),
+});
+export type BaselineMeta = z.output<typeof BaselineMetaSchema>;
+
 /**
  * シナリオから比較の設定を作る。
- * - 閾値: profile の既定値に、シナリオの thresholds を重ねる。
+ * - 閾値: profile の既定値に、baseline.json の校正値 (`calibrated`)、シナリオの thresholds の順に重ねる。
  * - 時刻: everySec は 0 から durationSec 未満まで展開する。明示した timestamps は昇順・重複なし。
  * - ignoreRanges の区間 (両端を含む) に入る時刻は除く。
  */
-export const toCompareOptions = (s: Scenario, durationSec: number): CompareOptions => {
+export const toCompareOptions = (
+  s: Scenario,
+  durationSec: number,
+  calibrated: Partial<Thresholds> = {},
+): CompareOptions => {
   const overrides = Object.fromEntries(Object.entries(s.thresholds).filter(([, v]) => v !== undefined));
   const ts = s.video.timestamps;
 
@@ -98,7 +128,7 @@ export const toCompareOptions = (s: Scenario, durationSec: number): CompareOptio
 
   return {
     profile: s.profile,
-    thresholds: { ...DEFAULT_THRESHOLDS[s.profile], ...overrides },
+    thresholds: { ...DEFAULT_THRESHOLDS[s.profile], ...calibrated, ...overrides },
     video: { times, masks: s.video.masks, frameScan: s.video.frameScan },
     audio: { enabled: s.audio.enabled },
     marker: { enabled: s.marker.enabled },

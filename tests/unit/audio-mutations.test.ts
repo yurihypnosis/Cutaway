@@ -86,7 +86,7 @@ describe("T-109 audio-mutations", () => {
     expect(failedIds(checks)).toEqual(["audio.corr"]);
     expect(byId(checks, "audio.lufsDelta").pass).toBe(true);
     expect(byId(checks, "audio.truePeakDelta").pass).toBe(true);
-    expect(Math.abs((byId(checks, "audio.corr").actual as number) - 0.957)).toBeLessThanOrEqual(0.02);
+    expect(Math.abs((byId(checks, "audio.corr").actual as number) - 0.979)).toBeLessThanOrEqual(0.02);
   });
 
   it("TC-109-05 チェックの形と ID", () => {

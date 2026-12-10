@@ -10,7 +10,13 @@
     "typecheck": "tsc --noEmit",
     "fixtures": "bash scripts/make-fixtures.sh",
     "test:web": "playwright test --grep @web",
-    "compare": "node src/cli/compare.ts"
+    "test:report": "node src/cli/test-report.ts",
+    "report:overview": "node src/cli/report-overview.ts",
+    "compare": "node src/cli/compare.ts",
+    "run:scenario": "node src/cli/run-scenario.ts",
+    "serve:fixtures": "node scripts/serve-fixtures.ts",
+    "baseline:update": "node src/cli/baseline-update.ts",
+    "calibrate": "node src/cli/calibrate.ts"
   },
   "engines": {
     "node": ">=22"
