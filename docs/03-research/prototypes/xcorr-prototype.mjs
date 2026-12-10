@@ -3,7 +3,7 @@
 //
 // 使い方 (fixtures/ の中で実行する。master.mp4 を基準に、各素材のオフセットと相関を出す):
 //   cd fixtures && node ../docs/03-research/prototypes/xcorr-prototype.mjs
-// 期待される出力 (2026-12-09、ffmpeg 8.0.1): mut_c_delay が {"offsetMs":80,"corr":0.9993}、mut_d_lowbr が corr 0.9573。
+// 期待される出力 (2026-12-09、ffmpeg 8.0.1): mut_c_delay が {"offsetMs":80,"corr":0.9993}、mut_d_lowbr が corr 0.9573 (9.1 では 0.9792。E22)。
 // 符号: 正のオフセット = 対象が基準より遅れている。
 import { spawnSync } from "node:child_process";
 const SR = 8000, MAXLAG_MS = 500;

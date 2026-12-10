@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ja" data-mock="1"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>モック: 動画のリグレッション一覧</title><style>
+:root { 
+  color-scheme: light;
+  --bg:#ffffff; --ink:#1f2328; --ink-2:#59636e; --rule:#d8dee4; --rule-2:#afb8c1; --fill:#eef1f4; --code:#f3f4f6;
+  --link:#0b5fd1; --fail:#c62828; --tight:#8a5a00; --tight-fill:#f2c230;
+  --a:#1f4fd1; --a-tint:rgba(31,79,209,.14); --b:#e0561a; --b-tint:rgba(224,86,26,.22);
+
+  --font:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { 
+  color-scheme: dark;
+  --bg:#0d1117; --ink:#e6edf3; --ink-2:#9198a1; --rule:#30363d; --rule-2:#4d5560; --fill:#21262d; --code:#161b22;
+  --link:#6ea0ff; --fail:#ff7b72; --tight:#e3b341; --tight-fill:#d29922;
+  --a:#6a92f5; --a-tint:rgba(106,146,245,.2); --b:#ee6f2e; --b-tint:rgba(238,111,46,.3);
+ } }
+:root[data-theme="dark"] { 
+  color-scheme: dark;
+  --bg:#0d1117; --ink:#e6edf3; --ink-2:#9198a1; --rule:#30363d; --rule-2:#4d5560; --fill:#21262d; --code:#161b22;
+  --link:#6ea0ff; --fail:#ff7b72; --tight:#e3b341; --tight-fill:#d29922;
+  --a:#6a92f5; --a-tint:rgba(106,146,245,.2); --b:#ee6f2e; --b-tint:rgba(238,111,46,.3);
+ }
+* { box-sizing:border-box; }
+html { -webkit-text-size-adjust:100%; }
+body { margin:0; background:var(--bg); color:var(--ink); font-family:var(--font); font-size:15px; line-height:1.75; }
+main { max-width:920px; margin:0 auto; padding:24px 20px 80px; }
+h1 { font-size:24px; line-height:1.4; margin:8px 0 4px; }
+h2 { font-size:18px; line-height:1.4; margin:48px 0 12px; padding-top:16px; border-top:1px solid var(--rule); }
+h3 { font-size:15px; margin:24px 0 8px; }
+p { margin:0 0 12px; max-width:44em; }
+a { color:var(--link); text-underline-offset:3px; } a:focus-visible, summary:focus-visible { outline:2px solid var(--link); outline-offset:2px; }
+code, .mono { font-family:var(--mono); font-size:.9em; }
+.muted { color:var(--ink-2); } .small { font-size:13px; }
+.top { display:flex; gap:16px; align-items:baseline; flex-wrap:wrap; font-size:14px; color:var(--ink-2); }
+.top a { color:var(--ink-2); } .top b { color:var(--ink); }
+.meta { color:var(--ink-2); font-size:14px; margin:0 0 20px; }
+.toc { font-size:14px; margin:16px 0 0; color:var(--ink-2); } .toc a { margin-right:16px; }
+.bad { color:var(--fail); font-weight:700; } .ok { font-weight:700; } .amber { color:var(--tight); font-weight:700; }
+.lead { font-size:18px; line-height:1.7; margin:16px 0 8px; max-width:40em; }
+.sub { color:var(--ink-2); margin:0 0 16px; }
+blockquote { margin:16px 0; padding:0 0 0 14px; border-left:3px solid var(--rule-2); max-width:44em; } blockquote p { margin:0; }
+ul.plain { margin:0 0 12px; padding-left:1.3em; } ul.plain li { margin:2px 0; }
+.cmd { display:inline-block; font-family:var(--mono); font-size:13.5px; background:var(--code); padding:2px 10px; border-radius:4px; user-select:all; margin:2px 0; }
+ol.steps { margin:0 0 12px; padding-left:1.4em; } ol.steps li { margin:10px 0; } ol.steps .note { display:block; color:var(--ink-2); font-size:13px; }
+
+/* 状態: 色は問題のある所だけ。必ず文字を添える */
+.s { font-weight:700; white-space:nowrap; } .s.fail { color:var(--fail); } .s.tight { color:var(--tight); } .s.pass { color:var(--ink-2); font-weight:400; } .s.none { color:var(--ink-2); font-weight:400; }
+.m { display:inline-block; min-width:1.4em; text-align:center; font-size:16px; line-height:1.3; }
+.m.pass { color:var(--ink-2); } .m.amber { color:var(--tight); font-weight:700; } .m.fail { color:var(--fail); font-weight:700; } .m.none { color:var(--ink-2); }
+.tagnew { color:var(--fail); font-size:13px; }
+
+/* 表: 罫線だけ */
+.tw { overflow-x:auto; }
+table { border-collapse:collapse; width:100%; }
+th { font-size:13px; color:var(--ink-2); font-weight:400; text-align:left; padding:6px 10px 6px 0; border-bottom:1px solid var(--rule-2); white-space:nowrap; vertical-align:bottom; }
+td { padding:12px 10px 12px 0; border-bottom:1px solid var(--rule); vertical-align:top; }
+th.c, td.c { text-align:center; padding-right:0; white-space:nowrap; } th.c { padding-left:6px; padding-right:6px; } td.c { padding-left:6px; padding-right:6px; }
+td.sc { min-width:260px; } .sid { font-family:var(--mono); font-size:14px; font-weight:700; }
+.what { margin:4px 0 0; padding:0; list-style:none; font-size:14px; } .what li + li { margin-top:2px; } .what .more { color:var(--ink-2); font-size:13px; }
+.legend { margin:12px 0 0; font-size:13px; color:var(--ink-2); max-width:none; }
+tr.row { position:relative; } tr.row:hover td { background:var(--fill); } .rowlink::after { content:""; position:absolute; inset:0; }
+.cmp { table-layout:fixed; min-width:820px; } .cmp td.bt { line-height:1.5; } .cmp .v { font-family:var(--mono); font-size:13.5px; white-space:nowrap; } .cmp .nw { white-space:nowrap; } .cmp .d { display:block; color:var(--ink-2); font-size:13px; }
+.cmp .name { font-weight:700; } .cmp .cid { display:block; font-family:var(--mono); font-size:12px; color:var(--ink-2); font-weight:400; }
+.cmp td.n { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.cmp tr.fail td.pc { color:var(--fail); font-weight:700; } .cmp tr.tight td.pc { color:var(--tight); font-weight:700; }
+details.fold { margin-top:8px; } details.fold > summary { cursor:pointer; padding:10px 0; color:var(--link); } details.fold > summary:hover { text-decoration:underline; }
+details.help { display:inline; } details.help > summary { display:inline; white-space:nowrap; cursor:pointer; color:var(--link); font-size:13px; margin-left:8px; font-weight:400; list-style:none; }
+summary::-webkit-details-marker { display:none; } details.help > summary::before { content:"読み方"; } details.help > summary:hover { text-decoration:underline; }
+details.help p { display:block; margin:6px 0 0; padding:8px 12px; background:var(--fill); border-radius:4px; font-size:13px; font-weight:400; color:var(--ink); max-width:34em; white-space:normal; }
+
+/* 図 */
+svg { display:block; max-width:100%; height:auto; }
+svg text { fill:var(--ink-2); font-family:var(--font); font-size:11px; }
+svg .t-ink { fill:var(--ink); } svg .t-b { font-weight:700; } svg .t-mono { font-family:var(--mono); }
+.sp { flex:none; max-width:none; } .sp .l { fill:none; stroke:var(--ink-2); stroke-width:1.4; stroke-linejoin:round; stroke-linecap:round; } .sp .lim { stroke:var(--rule-2); stroke-dasharray:3 3; }
+.sp .e-pass { fill:var(--ink-2); } .sp .e-tight { fill:var(--tight-fill); } .sp .e-fail { fill:var(--fail); }
+.lane { fill:var(--fill); } .gl { stroke:var(--rule); } .ruler line { stroke:var(--rule-2); }
+.c-pass { fill:var(--fill); } .c-tight { fill:var(--tight-fill); } .c-fail { fill:var(--fail); }
+.s-b { fill:var(--a-tint); stroke:var(--a); stroke-width:1; } .s-t { fill:var(--b-tint); stroke:var(--b); stroke-width:1; }
+.tl a { cursor:pointer; } .tl a:hover rect { stroke:var(--ink); stroke-width:1.5; } .tl a:focus-visible { outline:none; } .tl a:focus-visible rect { stroke:var(--ink); stroke-width:2.5; }
+.wf-b { fill:var(--a-tint); stroke:var(--a); stroke-width:.8; } .wf-t { fill:none; stroke:var(--b); stroke-width:1.6; stroke-linejoin:round; }
+.zb { fill:none; stroke:var(--a); stroke-width:1.1; stroke-linejoin:round; } .zt { fill:none; stroke:var(--b); stroke-width:1.4; stroke-linejoin:round; }
+.win { fill:var(--ink); fill-opacity:.08; stroke:var(--ink-2); stroke-width:1; }
+.guide-b { stroke:var(--a); stroke-dasharray:4 3; } .guide-t { stroke:var(--b); stroke-dasharray:4 3; }
+.secs { margin:0 0 8px; font-size:14px; } .secs a { margin-right:12px; }
+figure { margin:0; } figcaption { font-size:13px; color:var(--ink-2); margin-top:4px; }
+.frame { margin:20px 0 28px; scroll-margin-top:16px; } .frame h3 { margin:0 0 8px; }
+.trio { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; } .trio svg { border-radius:3px; width:100%; }
+.two { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:16px 32px; }
+audio { width:100%; max-width:26rem; display:block; }
+dl.kv { display:grid; grid-template-columns:max-content 1fr; gap:6px 20px; margin:0; font-size:14px; } dl.kv dt { color:var(--ink-2); } dl.kv dd { margin:0; }
+.files { margin:0; padding:0; list-style:none; display:flex; flex-wrap:wrap; gap:6px 20px; font-family:var(--mono); font-size:13.5px; }
+.mocknote { margin-top:48px; padding-top:12px; border-top:1px solid var(--rule); color:var(--ink-2); font-size:13px; }
+
+@media (max-width: 900px) { .cmp { min-width:640px; } .cmp .h { display:none; } }
+@media (max-width: 720px) {
+  main { padding:16px 16px 64px; }
+  .tbl-cards, .tbl-cards tbody, .tbl-cards tr, .tbl-cards td { display:block; } .tbl-cards thead { display:none; }
+  .tbl-cards tr { display:grid; grid-template-columns:repeat(5,1fr); gap:4px 8px; padding:14px 0; border-bottom:1px solid var(--rule); }
+  .tbl-cards td { border:none; padding:0; } .tbl-cards td.first, .tbl-cards td.sc, .tbl-cards td.hist { grid-column:1/-1; } .tbl-cards td.sc { min-width:0; }
+  .tbl-cards td.c { padding:0; text-align:center; } .tbl-cards td.c::before { content:attr(data-label); display:block; font-size:12px; color:var(--ink-2); }
+  tr.row:hover td { background:none; }
+  .cmp, .cmp tbody, .cmp tr, .cmp td { display:block; min-width:0; } .cmp colgroup, .cmp thead { display:none; }
+  .cmp tr { display:grid; grid-template-columns:auto 1fr; gap:2px 12px; padding:12px 0; border-bottom:1px solid var(--rule); }
+  .cmp td { border:none; padding:0; } .cmp td.bt, .cmp td.lim, .cmp td.pc { grid-column:1/-1; }
+  .cmp td.lim::before { content:"許容 "; color:var(--ink-2); font-family:var(--font); } .cmp td.pc::before { content:"許容に対する割合 "; color:var(--ink-2); font-weight:400; }
+  .trio { gap:6px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition:none !important; animation:none !important; scroll-behavior:auto !important; } }
+@media print { body { background:#fff; } .tw { overflow:visible; } }
+</style></head>
+<body><main>
+<div class="top"><b>Cutaway</b><span>動画のリグレッション</span></div>
+<h1>動画のリグレッション一覧</h1>
+<div class="meta">16:45 JST (07:45 UTC) に生成</div>
+<section id="overview" data-total="7" data-failed="4" data-new-failures="2" data-tight="1" data-unreadable="0">
+<p class="lead"><span class="bad">失敗があります。</span>7 シナリオのうち、失敗が 4 件、ぎりぎりが 1 件、合格が 2 件です。失敗のうち 2 件は、前回まで合格していたものが今回新しく失敗しました。</p>
+</section>
+<blockquote data-common-cause="match"><p><b>共通の原因かもしれません。</b>新しく失敗した 2 件は、どちらも音が遅れる向きです。素材ではなく、ffmpeg・Chrome の更新や PC の負荷も疑ってください。run の詳細の「環境」で確かめられます。</p></blockquote>
+<h2 style="border-top:none; margin-top:24px; padding-top:0">シナリオごとの結果</h2>
+<div class="tw"><table class="tbl-cards">
+<thead><tr><th>状態</th><th>シナリオ</th><th class="c">映像</th><th class="c">音量</th><th class="c">長さ・無音</th><th class="c">音の一致</th><th class="c">同期</th><th>割合の推移</th></tr></thead>
+<tbody>
+<tr class="row fail" data-scenario="fixture-file-mut-c" data-state="fail" data-worsening="false">
+<td class="first"><span class="s fail" data-state="fail">失敗</span></td>
+<td class="sc"><a class="sid rowlink" href="run-detail.html">fixture-file-mut-c</a> <span class="tagnew">今回新しく失敗</span><div class="muted small">前回は合格 · 16:25 JST (07:25 UTC)</div><ul class="what"><li class="">音声が 80 ms 遅れています (許容 ±20 ms)。</li><li class="">無音の位置が最大 80 ms ずれています (許容 60 ms)。</li></ul></td>
+<td class="c" data-label="映像" data-cell="video" data-state="pass"><span class="m pass" data-state="pass" role="img" aria-label="映像: 合格" title="映像: 合格">○</span></td><td class="c" data-label="音量" data-cell="loudness" data-state="pass"><span class="m pass" data-state="pass" role="img" aria-label="音量: 合格" title="音量: 合格">○</span></td><td class="c" data-label="長さ・無音" data-cell="length" data-state="fail"><span class="m fail" data-state="fail" role="img" aria-label="長さ・無音: 失敗" title="長さ・無音: 失敗">×</span></td><td class="c" data-label="音の一致" data-cell="match" data-state="fail"><span class="m fail" data-state="fail" role="img" aria-label="音の一致: 失敗" title="音の一致: 失敗">×</span></td><td class="c" data-label="同期" data-cell="sync" data-state="none"><span class="m none" data-state="none" role="img" aria-label="同期: 未検査" title="同期: 未検査">—</span></td>
+<td class="hist"><svg class="sp" role="img" aria-label="直近 10 回の割合の推移。最新 400%" width="120" height="28" viewBox="0 0 120 28"><line class="lim" x1="4" x2="116" y1="10.7" y2="10.7"/><polyline class="l" points="4.0,23.2 16.4,22.7 28.9,23.5 41.3,22.4 53.8,22.9 66.2,23.3 78.7,22.1 91.1,22.8 103.6,23.1 116.0,4.0"/><circle class="e-fail" cx="116.0" cy="4.0" r="3.5"/></svg></td></tr><tr class="row fail" data-scenario="fixture-record-stream-mut-c" data-state="fail" data-worsening="false">
+<td class="first"><span class="s fail" data-state="fail">失敗</span></td>
+<td class="sc"><a class="sid rowlink" href="run-detail.html">fixture-record-stream-mut-c</a> <span class="tagnew">今回新しく失敗</span><div class="muted small">前回は合格 · 16:41 JST (07:41 UTC)</div><ul class="what"><li class="">5 秒付近の映像が基準と違います (SSIM 0.93、下限 0.985)。</li><li class="">音声が 101 ms 遅れています (許容 ±40 ms)。</li><li class="more">ほか 2 件 (run の詳細で見られます)</li></ul></td>
+<td class="c" data-label="映像" data-cell="video" data-state="fail"><span class="m fail" data-state="fail" role="img" aria-label="映像: 失敗" title="映像: 失敗">×</span></td><td class="c" data-label="音量" data-cell="loudness" data-state="pass"><span class="m pass" data-state="pass" role="img" aria-label="音量: 合格" title="音量: 合格">○</span></td><td class="c" data-label="長さ・無音" data-cell="length" data-state="fail"><span class="m fail" data-state="fail" role="img" aria-label="長さ・無音: 失敗" title="長さ・無音: 失敗">×</span></td><td class="c" data-label="音の一致" data-cell="match" data-state="fail"><span class="m fail" data-state="fail" role="img" aria-label="音の一致: 失敗" title="音の一致: 失敗">×</span></td><td class="c" data-label="同期" data-cell="sync" data-state="tight"><span class="m tight" data-state="tight" role="img" aria-label="同期: ぎりぎり" title="同期: ぎりぎり">△</span></td>
+<td class="hist"><svg class="sp" role="img" aria-label="直近 10 回の割合の推移。最新 467%" width="120" height="28" viewBox="0 0 120 28"><line class="lim" x1="4" x2="116" y1="10.7" y2="10.7"/><polyline class="l" points="4.0,18.7 16.4,17.1 28.9,18.9 41.3,15.9 53.8,18.0 66.2,17.3 78.7,16.3 91.1,17.5 103.6,15.2 116.0,4.0"/><circle class="e-fail" cx="116.0" cy="4.0" r="3.5"/></svg></td></tr><tr class="row fail" data-scenario="fixture-file-mut-a" data-state="fail" data-worsening="false">
+<td class="first"><span class="s fail" data-state="fail">失敗</span></td>
+<td class="sc"><a class="sid rowlink" href="run-detail.html">fixture-file-mut-a</a><div class="muted small">失敗が続いています · 16:25 JST (07:25 UTC)</div><ul class="what"><li class="">3 秒付近の映像が基準と違います (SSIM 0.668、下限 0.99)。</li></ul></td>
+<td class="c" data-label="映像" data-cell="video" data-state="fail"><span class="m fail" data-state="fail" role="img" aria-label="映像: 失敗" title="映像: 失敗">×</span></td><td class="c" data-label="音量" data-cell="loudness" data-state="pass"><span class="m pass" data-state="pass" role="img" aria-label="音量: 合格" title="音量: 合格">○</span></td><td class="c" data-label="長さ・無音" data-cell="length" data-state="pass"><span class="m pass" data-state="pass" role="img" aria-label="長さ・無音: 合格" title="長さ・無音: 合格">○</span></td><td class="c" data-label="音の一致" data-cell="match" data-state="pass"><span class="m pass" data-state="pass" role="img" aria-label="音の一致: 合格" title="音の一致: 合格">○</span></td><td class="c" data-label="同期" data-cell="sync" data-state="none"><span class="m none" data-state="none" role="img" aria-label="同期: 未検査" title="同期: 未検査">—</span></td>
+<td class="hist"><svg class="sp" role="img" aria-label="直近 10 回の割合の推移。最新 10倍超" width="120" height="28" viewBox="0 0 120 28"><line class="lim" x1="4" x2="116" y1="10.7" y2="10.7"/><polyline class="l" points="28.9,4.0 41.3,4.0 53.8,4.0 66.2,4.0 78.7,4.0 91.1,4.0 103.6,4.0 116.0,4.0"/><circle class="e-fail" cx="116.0" cy="4.0" r="3.5"/></svg></td></tr><tr class="row fail" data-scenario="fixture-seek-sample-mut-a" data-state="fail" data-worsening="false">
+<td class="first"><span class="s fail" data-state="fail">失敗</span></td>
+<td class="sc"><a class="sid rowlink" href="run-detail.html">fixture-seek-sample-mut-a</a><div class="muted small">失敗が続いています · 15:58 JST (06:58 UTC)</div><ul class="what"><li class="">3 秒付近の映像が基準と違います (SSIM 0.701、下限 0.98)。</li></ul></td>
+<td class="c" data-label="映像" data-cell="video" data-state="fail"><span class="m fail" data-state="fail" role="img" aria-label="映像: 失敗" title="映像: 失敗">×</span></td><td class="c" data-label="音量" data-cell="loudness" data-state="none"><span class="m none" data-state="none" role="img" aria-label="音量: 未検査" title="音量: 未検査">—</span></td><td class="c" data-label="長さ・無音" data-cell="length" data-state="none"><span class="m none" data-state="none" role="img" aria-label="長さ・無音: 未検査" title="長さ・無音: 未検査">—</span></td><td class="c" data-label="音の一致" data-cell="match" data-state="none"><span class="m none" data-state="none" role="img" aria-label="音の一致: 未検査" title="音の一致: 未検査">—</span></td><td class="c" data-label="同期" data-cell="sync" data-state="none"><span class="m none" data-state="none" role="img" aria-label="同期: 未検査" title="同期: 未検査">—</span></td>
+<td class="hist"><svg class="sp" role="img" aria-label="直近 10 回の割合の推移。最新 10倍超" width="120" height="28" viewBox="0 0 120 28"><line class="lim" x1="4" x2="116" y1="10.7" y2="10.7"/><polyline class="l" points="4.0,4.0 16.4,4.0 28.9,4.0 41.3,4.0 53.8,4.0 66.2,4.0 78.7,4.0 91.1,4.0 103.6,4.0 116.0,4.0"/><circle class="e-fail" cx="116.0" cy="4.0" r="3.5"/></svg></td></tr><tr class="row tight" data-scenario="fixture-record-stream" data-state="tight" data-worsening="true">
+<td class="first"><span class="s tight" data-state="tight">ぎりぎり</span></td>
+<td class="sc"><a class="sid rowlink" href="run-detail.html">fixture-record-stream</a><div class="muted small">合格 (許容の 97%) · 16:39 JST (07:39 UTC)</div><ul class="what"><li class="">映像と音声のずれが 19.4 ms です (許容 ±20 ms)。このところ増え続けています。</li></ul></td>
+<td class="c" data-label="映像" data-cell="video" data-state="pass"><span class="m pass" data-state="pass" role="img" aria-label="映像: 合格" title="映像: 合格">○</span></td><td class="c" data-label="音量" data-cell="loudness" data-state="pass"><span class="m pass" data-state="pass" role="img" aria-label="音量: 合格" title="音量: 合格">○</span></td><td class="c" data-label="長さ・無音" data-cell="length" data-state="pass"><span class="m pass" data-state="pass" role="img" aria-label="長さ・無音: 合格" title="長さ・無音: 合格">○</span></td><td class="c" data-label="音の一致" data-cell="match" data-state="pass"><span class="m pass" data-state="pass" role="img" aria-label="音の一致: 合格" title="音の一致: 合格">○</span></td><td class="c" data-label="同期" data-cell="sync" data-state="tight"><span class="m tight" data-state="tight" role="img" aria-label="同期: ぎりぎり" title="同期: ぎりぎり">△</span></td>
+<td class="hist"><svg class="sp" role="img" aria-label="直近 10 回の割合の推移。最新 97%" width="120" height="28" viewBox="0 0 120 28"><line class="lim" x1="4" x2="116" y1="10.7" y2="10.7"/><polyline class="l" points="4.0,18.7 16.4,18.0 28.9,17.1 41.3,16.7 53.8,15.9 66.2,14.7 78.7,13.6 91.1,12.7 103.6,12.0 116.0,11.1"/><circle class="e-tight" cx="116.0" cy="11.1" r="3.5"/></svg></td></tr><tr class="row pass" data-scenario="fixture-seek-sample" data-state="pass" data-worsening="false">
+<td class="first"><span class="s pass" data-state="pass">合格</span></td>
+<td class="sc"><a class="sid rowlink" href="run-detail.html">fixture-seek-sample</a><div class="muted small">回復 (前回は失敗) · 15:57 JST (06:57 UTC)</div></td>
+<td class="c" data-label="映像" data-cell="video" data-state="pass"><span class="m pass" data-state="pass" role="img" aria-label="映像: 合格" title="映像: 合格">○</span></td><td class="c" data-label="音量" data-cell="loudness" data-state="none"><span class="m none" data-state="none" role="img" aria-label="音量: 未検査" title="音量: 未検査">—</span></td><td class="c" data-label="長さ・無音" data-cell="length" data-state="none"><span class="m none" data-state="none" role="img" aria-label="長さ・無音: 未検査" title="長さ・無音: 未検査">—</span></td><td class="c" data-label="音の一致" data-cell="match" data-state="none"><span class="m none" data-state="none" role="img" aria-label="音の一致: 未検査" title="音の一致: 未検査">—</span></td><td class="c" data-label="同期" data-cell="sync" data-state="none"><span class="m none" data-state="none" role="img" aria-label="同期: 未検査" title="同期: 未検査">—</span></td>
+<td class="hist"><svg class="sp" role="img" aria-label="直近 10 回の割合の推移。最新 29%" width="120" height="28" viewBox="0 0 120 28"><line class="lim" x1="4" x2="116" y1="10.7" y2="10.7"/><polyline class="l" points="4.0,20.0 16.4,20.3 28.9,19.3 41.3,4.0 53.8,4.0 66.2,18.7 78.7,19.6 91.1,19.2 103.6,19.9 116.0,20.1"/><circle class="e-pass" cx="116.0" cy="20.1" r="3.5"/></svg></td></tr><tr class="row pass" data-scenario="fixture-file-clean" data-state="pass" data-worsening="false">
+<td class="first"><span class="s pass" data-state="pass">合格</span></td>
+<td class="sc"><a class="sid rowlink" href="run-detail.html">fixture-file-clean</a><div class="muted small">16:25 JST (07:25 UTC)</div></td>
+<td class="c" data-label="映像" data-cell="video" data-state="pass"><span class="m pass" data-state="pass" role="img" aria-label="映像: 合格" title="映像: 合格">○</span></td><td class="c" data-label="音量" data-cell="loudness" data-state="pass"><span class="m pass" data-state="pass" role="img" aria-label="音量: 合格" title="音量: 合格">○</span></td><td class="c" data-label="長さ・無音" data-cell="length" data-state="pass"><span class="m pass" data-state="pass" role="img" aria-label="長さ・無音: 合格" title="長さ・無音: 合格">○</span></td><td class="c" data-label="音の一致" data-cell="match" data-state="pass"><span class="m pass" data-state="pass" role="img" aria-label="音の一致: 合格" title="音の一致: 合格">○</span></td><td class="c" data-label="同期" data-cell="sync" data-state="none"><span class="m none" data-state="none" role="img" aria-label="同期: 未検査" title="同期: 未検査">—</span></td>
+<td class="hist"><svg class="sp" role="img" aria-label="直近 10 回の割合の推移。最新 0%" width="120" height="28" viewBox="0 0 120 28"><line class="lim" x1="4" x2="116" y1="10.7" y2="10.7"/><polyline class="l" points="4.0,24.0 16.4,24.0 28.9,24.0 41.3,24.0 53.8,24.0 66.2,24.0 78.7,24.0 91.1,24.0 103.6,24.0 116.0,24.0"/><circle class="e-pass" cx="116.0" cy="24.0" r="3.5"/></svg></td></tr>
+</tbody></table></div>
+<p class="legend">○ 合格　△ ぎりぎり (許容の 80% 以上を使っている)　× 失敗　— 検査していない。　推移は、許容を 100% とした直近 10 回の最大の割合 (破線が 100%)。</p>
+<p class="legend">並び順は、新しい失敗、続いている失敗、ぎりぎり、読めない run、回復、合格の順です。行のどこを押しても run の詳細に移ります。</p>
+<p class="mocknote">これは見た目の確認用のモックです。データは架空で、リンクの先は実在しません。</p>
+</main></body></html>

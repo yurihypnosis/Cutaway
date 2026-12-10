@@ -104,12 +104,12 @@ ffmpeg -nostdin -i <file> -vf "signalstats,metadata=print:key=lavfi.signalstats.
 | 閾値 | `golden` (回帰検知) | `master` (絶対品質) | 根拠 |
 |---|---|---|---|
 | `ssimMin` | 0.99 | 0.95 | clean の最小 0.9973 に余裕を持たせる。低ビットレート (d) は、PNG ペアで t=3 が 0.950、t=7 が 0.932 (全フレーム stats の最小は 0.90)。`golden` では全サンプルが落ち、`master` では t=3 が境界 (差 0.0004) で、t=5〜9 などが落ちる (E3、E15) |
-| `lufsDeltaMax` (LU) | 0.5 | 1.0 | +6dB は 6.0 で落ちる。(d) は +0.4 で通る (E2) |
-| `truePeakDeltaMax` (dB) | 1.5 | 2.0 | +6dB は 5.9 で落ちる。(d) は +0.97 で通る (余裕 0.53 dB)。1.0 だと余裕が 0.03 dB しかなく、ffmpeg のバージョンで誤って落ちるので 1.5 にした (E2、E11、Q7) |
+| `lufsDeltaMax` (LU) | 0.5 | 1.0 | +6dB は 6.0 で落ちる。(d) は 8.0.1 で +0.4、9.1 で −0.455 (差の絶対値で見る) で通る (E2、E22) |
+| `truePeakDeltaMax` (dB) | 1.5 | 2.0 | +6dB は 5.9 で落ちる。(d) は 8.0.1 で +0.97 (余裕 0.53 dB)、9.1 で −0.22 で通る。1.0 だと余裕が 0.03 dB しかなく、ffmpeg のバージョンで誤って落ちるので 1.5 にした (E2、E11、Q7) |
 | `durationTolSec` | 0.1 | 0.2 | clean は +0.005 (E2) |
 | `silenceTolMs` | 60 | 100 | clean は +7、(d) は +16 (E2)。80ms 遅延は +80 で落ちる |
 | `offsetMsMax` | 20 | 50 | 80ms 遅延は +80 で落ちる。clean は 0 (E2) |
-| `corrMin` | 0.99 | 0.95 | clean は 0.9997、(d) は 0.9573。`golden` では (d) が落ち、`master` では通る (E2) |
+| `corrMin` | 0.99 | 0.95 | clean は 0.9997 (9.1 は 1.0000)、(d) は 8.0.1 で 0.9573、9.1 で 0.9792。`golden` では (d) が落ち、`master` では通る (E2) |
 | `avSkewMsMax` | 40 | 80 | 30fps の約 1 フレーム (33ms) |
 
 `profile` は `golden` か `master` で、`compare` の `--profile` で選ぶ。シナリオごとに個別の値で上書きできる。
@@ -121,7 +121,9 @@ ffmpeg -nostdin -i <file> -vf "signalstats,metadata=print:key=lavfi.signalstats.
 | `ssimMin`、`corrMin` (下限) | `最悪値 − 0.005` (小数 3 桁に切り下げ) |
 | `lufsDeltaMax`、`truePeakDeltaMax`、`durationTolSec`、`silenceTolMs`、`offsetMsMax`、`avSkewMsMax` (上限) | `max(最悪値 × 2, 下限値)`。下限値は順に 0.3 / 0.5 / 0.05 / 30 / 10 / 20 |
 - 結果が `master` の既定値より緩くなるときは、`master` の値に丸める (golden が master より緩いのは矛盾するため)。
-- 校正した値は `baselines/<id>/baseline.json` に保存し、シナリオの `thresholds` で上書きされない限り使う (data-model 4)。
+- 校正した値は `baselines/<id>/baseline.json` に保存し、シナリオの `thresholds` で上書きされない限り使う (data-model 4)。校正は**捕捉方式ごと**に行う (ADR-0008)。
+- 最悪値は、各回の `checks` の `actual` から取る。`ssim` は全サンプルの最小、`corr` は最小 (無音で測れなかった回は除く)、上限の指標は絶対値の最大、`silence` は開始・終了のずれの大きい方。無音区間の数が合わない回や、測っていない指標 (音声のない seek-sample など) は、校正の対象にしない (既定値のまま)。下限の丸めは、浮動小数の誤差で 0.985 が 0.984 にならないよう、先に丸めてから切り下げる。
+- 例 (E20): record-stream の録画どうし 7 組で、`offsetMsMax` は最悪値 21.375 → 42.75 ms、`avSkewMsMax` は最悪値 20.375 → 40.75 ms、`corrMin` は最悪値 0.9907 → 0.985。
 
 ## 6. エラー
 外部の問題は、合否 (終了コード 1) とは別に、エラー (終了コード 2) として扱う。

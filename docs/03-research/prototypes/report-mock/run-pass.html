@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ja" data-mock="1"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>モック: 失敗以外の画面</title><style>
+:root { 
+  color-scheme: light;
+  --bg:#ffffff; --ink:#1f2328; --ink-2:#59636e; --rule:#d8dee4; --rule-2:#afb8c1; --fill:#eef1f4; --code:#f3f4f6;
+  --link:#0b5fd1; --fail:#c62828; --tight:#8a5a00; --tight-fill:#f2c230;
+  --a:#1f4fd1; --a-tint:rgba(31,79,209,.14); --b:#e0561a; --b-tint:rgba(224,86,26,.22);
+
+  --font:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { 
+  color-scheme: dark;
+  --bg:#0d1117; --ink:#e6edf3; --ink-2:#9198a1; --rule:#30363d; --rule-2:#4d5560; --fill:#21262d; --code:#161b22;
+  --link:#6ea0ff; --fail:#ff7b72; --tight:#e3b341; --tight-fill:#d29922;
+  --a:#6a92f5; --a-tint:rgba(106,146,245,.2); --b:#ee6f2e; --b-tint:rgba(238,111,46,.3);
+ } }
+:root[data-theme="dark"] { 
+  color-scheme: dark;
+  --bg:#0d1117; --ink:#e6edf3; --ink-2:#9198a1; --rule:#30363d; --rule-2:#4d5560; --fill:#21262d; --code:#161b22;
+  --link:#6ea0ff; --fail:#ff7b72; --tight:#e3b341; --tight-fill:#d29922;
+  --a:#6a92f5; --a-tint:rgba(106,146,245,.2); --b:#ee6f2e; --b-tint:rgba(238,111,46,.3);
+ }
+* { box-sizing:border-box; }
+html { -webkit-text-size-adjust:100%; }
+body { margin:0; background:var(--bg); color:var(--ink); font-family:var(--font); font-size:15px; line-height:1.75; }
+main { max-width:920px; margin:0 auto; padding:24px 20px 80px; }
+h1 { font-size:24px; line-height:1.4; margin:8px 0 4px; }
+h2 { font-size:18px; line-height:1.4; margin:48px 0 12px; padding-top:16px; border-top:1px solid var(--rule); }
+h3 { font-size:15px; margin:24px 0 8px; }
+p { margin:0 0 12px; max-width:44em; }
+a { color:var(--link); text-underline-offset:3px; } a:focus-visible, summary:focus-visible { outline:2px solid var(--link); outline-offset:2px; }
+code, .mono { font-family:var(--mono); font-size:.9em; }
+.muted { color:var(--ink-2); } .small { font-size:13px; }
+.top { display:flex; gap:16px; align-items:baseline; flex-wrap:wrap; font-size:14px; color:var(--ink-2); }
+.top a { color:var(--ink-2); } .top b { color:var(--ink); }
+.meta { color:var(--ink-2); font-size:14px; margin:0 0 20px; }
+.toc { font-size:14px; margin:16px 0 0; color:var(--ink-2); } .toc a { margin-right:16px; }
+.bad { color:var(--fail); font-weight:700; } .ok { font-weight:700; } .amber { color:var(--tight); font-weight:700; }
+.lead { font-size:18px; line-height:1.7; margin:16px 0 8px; max-width:40em; }
+.sub { color:var(--ink-2); margin:0 0 16px; }
+blockquote { margin:16px 0; padding:0 0 0 14px; border-left:3px solid var(--rule-2); max-width:44em; } blockquote p { margin:0; }
+ul.plain { margin:0 0 12px; padding-left:1.3em; } ul.plain li { margin:2px 0; }
+.cmd { display:inline-block; font-family:var(--mono); font-size:13.5px; background:var(--code); padding:2px 10px; border-radius:4px; user-select:all; margin:2px 0; }
+ol.steps { margin:0 0 12px; padding-left:1.4em; } ol.steps li { margin:10px 0; } ol.steps .note { display:block; color:var(--ink-2); font-size:13px; }
+
+/* 状態: 色は問題のある所だけ。必ず文字を添える */
+.s { font-weight:700; white-space:nowrap; } .s.fail { color:var(--fail); } .s.tight { color:var(--tight); } .s.pass { color:var(--ink-2); font-weight:400; } .s.none { color:var(--ink-2); font-weight:400; }
+.m { display:inline-block; min-width:1.4em; text-align:center; font-size:16px; line-height:1.3; }
+.m.pass { color:var(--ink-2); } .m.amber { color:var(--tight); font-weight:700; } .m.fail { color:var(--fail); font-weight:700; } .m.none { color:var(--ink-2); }
+.tagnew { color:var(--fail); font-size:13px; }
+
+/* 表: 罫線だけ */
+.tw { overflow-x:auto; }
+table { border-collapse:collapse; width:100%; }
+th { font-size:13px; color:var(--ink-2); font-weight:400; text-align:left; padding:6px 10px 6px 0; border-bottom:1px solid var(--rule-2); white-space:nowrap; vertical-align:bottom; }
+td { padding:12px 10px 12px 0; border-bottom:1px solid var(--rule); vertical-align:top; }
+th.c, td.c { text-align:center; padding-right:0; white-space:nowrap; } th.c { padding-left:6px; padding-right:6px; } td.c { padding-left:6px; padding-right:6px; }
+td.sc { min-width:260px; } .sid { font-family:var(--mono); font-size:14px; font-weight:700; }
+.what { margin:4px 0 0; padding:0; list-style:none; font-size:14px; } .what li + li { margin-top:2px; } .what .more { color:var(--ink-2); font-size:13px; }
+.legend { margin:12px 0 0; font-size:13px; color:var(--ink-2); max-width:none; }
+tr.row { position:relative; } tr.row:hover td { background:var(--fill); } .rowlink::after { content:""; position:absolute; inset:0; }
+.cmp { table-layout:fixed; min-width:820px; } .cmp td.bt { line-height:1.5; } .cmp .v { font-family:var(--mono); font-size:13.5px; white-space:nowrap; } .cmp .nw { white-space:nowrap; } .cmp .d { display:block; color:var(--ink-2); font-size:13px; }
+.cmp .name { font-weight:700; } .cmp .cid { display:block; font-family:var(--mono); font-size:12px; color:var(--ink-2); font-weight:400; }
+.cmp td.n { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.cmp tr.fail td.pc { color:var(--fail); font-weight:700; } .cmp tr.tight td.pc { color:var(--tight); font-weight:700; }
+details.fold { margin-top:8px; } details.fold > summary { cursor:pointer; padding:10px 0; color:var(--link); } details.fold > summary:hover { text-decoration:underline; }
+details.help { display:inline; } details.help > summary { display:inline; white-space:nowrap; cursor:pointer; color:var(--link); font-size:13px; margin-left:8px; font-weight:400; list-style:none; }
+summary::-webkit-details-marker { display:none; } details.help > summary::before { content:"読み方"; } details.help > summary:hover { text-decoration:underline; }
+details.help p { display:block; margin:6px 0 0; padding:8px 12px; background:var(--fill); border-radius:4px; font-size:13px; font-weight:400; color:var(--ink); max-width:34em; white-space:normal; }
+
+/* 図 */
+svg { display:block; max-width:100%; height:auto; }
+svg text { fill:var(--ink-2); font-family:var(--font); font-size:11px; }
+svg .t-ink { fill:var(--ink); } svg .t-b { font-weight:700; } svg .t-mono { font-family:var(--mono); }
+.sp { flex:none; max-width:none; } .sp .l { fill:none; stroke:var(--ink-2); stroke-width:1.4; stroke-linejoin:round; stroke-linecap:round; } .sp .lim { stroke:var(--rule-2); stroke-dasharray:3 3; }
+.sp .e-pass { fill:var(--ink-2); } .sp .e-tight { fill:var(--tight-fill); } .sp .e-fail { fill:var(--fail); }
+.lane { fill:var(--fill); } .gl { stroke:var(--rule); } .ruler line { stroke:var(--rule-2); }
+.c-pass { fill:var(--fill); } .c-tight { fill:var(--tight-fill); } .c-fail { fill:var(--fail); }
+.s-b { fill:var(--a-tint); stroke:var(--a); stroke-width:1; } .s-t { fill:var(--b-tint); stroke:var(--b); stroke-width:1; }
+.tl a { cursor:pointer; } .tl a:hover rect { stroke:var(--ink); stroke-width:1.5; } .tl a:focus-visible { outline:none; } .tl a:focus-visible rect { stroke:var(--ink); stroke-width:2.5; }
+.wf-b { fill:var(--a-tint); stroke:var(--a); stroke-width:.8; } .wf-t { fill:none; stroke:var(--b); stroke-width:1.6; stroke-linejoin:round; }
+.zb { fill:none; stroke:var(--a); stroke-width:1.1; stroke-linejoin:round; } .zt { fill:none; stroke:var(--b); stroke-width:1.4; stroke-linejoin:round; }
+.win { fill:var(--ink); fill-opacity:.08; stroke:var(--ink-2); stroke-width:1; }
+.guide-b { stroke:var(--a); stroke-dasharray:4 3; } .guide-t { stroke:var(--b); stroke-dasharray:4 3; }
+.secs { margin:0 0 8px; font-size:14px; } .secs a { margin-right:12px; }
+figure { margin:0; } figcaption { font-size:13px; color:var(--ink-2); margin-top:4px; }
+.frame { margin:20px 0 28px; scroll-margin-top:16px; } .frame h3 { margin:0 0 8px; }
+.trio { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; } .trio svg { border-radius:3px; width:100%; }
+.two { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:16px 32px; }
+audio { width:100%; max-width:26rem; display:block; }
+dl.kv { display:grid; grid-template-columns:max-content 1fr; gap:6px 20px; margin:0; font-size:14px; } dl.kv dt { color:var(--ink-2); } dl.kv dd { margin:0; }
+.files { margin:0; padding:0; list-style:none; display:flex; flex-wrap:wrap; gap:6px 20px; font-family:var(--mono); font-size:13.5px; }
+.mocknote { margin-top:48px; padding-top:12px; border-top:1px solid var(--rule); color:var(--ink-2); font-size:13px; }
+
+@media (max-width: 900px) { .cmp { min-width:640px; } .cmp .h { display:none; } }
+@media (max-width: 720px) {
+  main { padding:16px 16px 64px; }
+  .tbl-cards, .tbl-cards tbody, .tbl-cards tr, .tbl-cards td { display:block; } .tbl-cards thead { display:none; }
+  .tbl-cards tr { display:grid; grid-template-columns:repeat(5,1fr); gap:4px 8px; padding:14px 0; border-bottom:1px solid var(--rule); }
+  .tbl-cards td { border:none; padding:0; } .tbl-cards td.first, .tbl-cards td.sc, .tbl-cards td.hist { grid-column:1/-1; } .tbl-cards td.sc { min-width:0; }
+  .tbl-cards td.c { padding:0; text-align:center; } .tbl-cards td.c::before { content:attr(data-label); display:block; font-size:12px; color:var(--ink-2); }
+  tr.row:hover td { background:none; }
+  .cmp, .cmp tbody, .cmp tr, .cmp td { display:block; min-width:0; } .cmp colgroup, .cmp thead { display:none; }
+  .cmp tr { display:grid; grid-template-columns:auto 1fr; gap:2px 12px; padding:12px 0; border-bottom:1px solid var(--rule); }
+  .cmp td { border:none; padding:0; } .cmp td.bt, .cmp td.lim, .cmp td.pc { grid-column:1/-1; }
+  .cmp td.lim::before { content:"許容 "; color:var(--ink-2); font-family:var(--font); } .cmp td.pc::before { content:"許容に対する割合 "; color:var(--ink-2); font-weight:400; }
+  .trio { gap:6px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition:none !important; animation:none !important; scroll-behavior:auto !important; } }
+@media print { body { background:#fff; } .tw { overflow:visible; } }
+</style></head>
+<body><main>
+<div class="top"><b>Cutaway</b><span>失敗以外の画面の見本</span></div>
+<h1>失敗以外の画面</h1>
+<p class="sub">失敗が無いときの見え方の見本です。A は全部合格の run、B は初めての run と、<code>run.json</code> が無い古い run、C は一覧の先頭の、全部合格と、読めない run がある場合です。</p>
+
+<h2 style="margin-top:32px">A. 全部合格の run</h2>
+<h1 class="mono" style="font-size:22px">fixture-file-clean</h1>
+<div class="meta"><span class="s pass" data-state="pass">合格</span> · 16:25 JST (07:25 UTC) · run <span class="mono">20261210T072535Z</span></div>
+<section id="summary">
+<p class="lead" data-main-cause="none"><span class="ok">出せます。</span>問題は見つかっていません。</p>
+<p class="sub">いちばん余裕が小さいのは、映像 3 秒の SSIM (許容の 37%) です。許容の 80% を超えた項目はありません。</p>
+</section>
+<h3 id="timeline">どの秒で</h3>
+<div class="tw"><svg class="tl" role="img" aria-label="映像・無音・音のずれの時間軸 (0 から 10 秒)" viewBox="0 0 900 178" style="min-width:760px;width:100%"><g class="ruler"><line x1="100.0" x2="100.0" y1="24" y2="32"/><text class="t-mono" x="100.0" y="15" text-anchor="middle">0:00</text><line x1="178.8" x2="178.8" y1="24" y2="32"/><text class="t-mono" x="178.8" y="15" text-anchor="middle">0:01</text><line x1="257.6" x2="257.6" y1="24" y2="32"/><text class="t-mono" x="257.6" y="15" text-anchor="middle">0:02</text><line x1="336.4" x2="336.4" y1="24" y2="32"/><text class="t-mono" x="336.4" y="15" text-anchor="middle">0:03</text><line x1="415.2" x2="415.2" y1="24" y2="32"/><text class="t-mono" x="415.2" y="15" text-anchor="middle">0:04</text><line x1="494.0" x2="494.0" y1="24" y2="32"/><text class="t-mono" x="494.0" y="15" text-anchor="middle">0:05</text><line x1="572.8" x2="572.8" y1="24" y2="32"/><text class="t-mono" x="572.8" y="15" text-anchor="middle">0:06</text><line x1="651.6" x2="651.6" y1="24" y2="32"/><text class="t-mono" x="651.6" y="15" text-anchor="middle">0:07</text><line x1="730.4" x2="730.4" y1="24" y2="32"/><text class="t-mono" x="730.4" y="15" text-anchor="middle">0:08</text><line x1="809.2" x2="809.2" y1="24" y2="32"/><text class="t-mono" x="809.2" y="15" text-anchor="middle">0:09</text><line x1="888.0" x2="888.0" y1="24" y2="32"/><text class="t-mono" x="888.0" y="15" text-anchor="middle">0:10</text></g><rect class="lane" x="100" y="96" width="788" height="18" rx="2"/><rect class="lane" x="100" y="118" width="788" height="18" rx="2"/><rect class="lane" x="100" y="146" width="788" height="24" rx="2"/><line class="gl" x1="100.0" x2="100.0" y1="36" y2="172"/><line class="gl" x1="178.8" x2="178.8" y1="36" y2="172"/><line class="gl" x1="257.6" x2="257.6" y1="36" y2="172"/><line class="gl" x1="336.4" x2="336.4" y1="36" y2="172"/><line class="gl" x1="415.2" x2="415.2" y1="36" y2="172"/><line class="gl" x1="494.0" x2="494.0" y1="36" y2="172"/><line class="gl" x1="572.8" x2="572.8" y1="36" y2="172"/><line class="gl" x1="651.6" x2="651.6" y1="36" y2="172"/><line class="gl" x1="730.4" x2="730.4" y1="36" y2="172"/><line class="gl" x1="809.2" x2="809.2" y1="36" y2="172"/><line class="gl" x1="888.0" x2="888.0" y1="36" y2="172"/><rect class="c-pass" data-t="0" data-fail="false" data-state="pass" x="102.0" y="43" width="74.8" height="24" rx="2"/><rect class="c-pass" data-t="1" data-fail="false" data-state="pass" x="180.8" y="43" width="74.8" height="24" rx="2"/><rect class="c-pass" data-t="2" data-fail="false" data-state="pass" x="259.6" y="43" width="74.8" height="24" rx="2"/><rect class="c-pass" data-t="3" data-fail="false" data-state="pass" x="338.4" y="43" width="74.8" height="24" rx="2"/><rect class="c-pass" data-t="4" data-fail="false" data-state="pass" x="417.2" y="43" width="74.8" height="24" rx="2"/><rect class="c-pass" data-t="5" data-fail="false" data-state="pass" x="496.0" y="43" width="74.8" height="24" rx="2"/><rect class="c-pass" data-t="6" data-fail="false" data-state="pass" x="574.8" y="43" width="74.8" height="24" rx="2"/><rect class="c-pass" data-t="7" data-fail="false" data-state="pass" x="653.6" y="43" width="74.8" height="24" rx="2"/><rect class="c-pass" data-t="8" data-fail="false" data-state="pass" x="732.4" y="43" width="74.8" height="24" rx="2"/><rect class="c-pass" data-t="9" data-fail="false" data-state="pass" x="811.2" y="43" width="74.8" height="24" rx="2"/><text x="110" y="109">無音区間なし</text><text x="110" y="131">無音区間なし</text><text class="t-ink" x="90" y="60" text-anchor="end">映像 (SSIM)</text>
+<text x="90" y="109" text-anchor="end">無音 基準</text><text x="90" y="131" text-anchor="end">無音 対象</text><text class="t-ink" x="90" y="162" text-anchor="end">音のずれ</text><text class="t-ink" x="110" y="162">+0.3 ms (許容 ±20 ms)</text></svg></div>
+<p class="muted small">全ての秒が合格です。</p>
+<h3 id="compare">基準との比較</h3>
+<p class="sub">失敗・ぎりぎりの項目はありません。合格した項目を全て開いています。</p>
+<details class="fold" data-fold="pass" open><summary>合格した 5 件 (最大でも許容の 37%)</summary><div class="tw"><table class="cmp"><colgroup><col style="width:80px"><col style="width:26%"><col style="width:23%"><col style="width:90px"><col style="width:120px"><col class="h" style="width:140px"></colgroup><thead><tr><th>状態</th><th>項目</th><th>基準 → 今回</th><th>許容</th><th>許容に対する割合</th><th class="h">推移 (直近 10 回)</th></tr></thead><tbody><tr class="pass" data-check-id="audio.truePeakDelta" data-state="pass" data-usage="13">
+<td><span class="s pass" data-state="pass">合格</span></td><td><span class="name">ピーク音量 (true peak)</span><details class="help"><summary aria-label="ピーク音量 (true peak)の読み方"></summary><p>音割れの余裕 (dBTP)。+0.2 dB は、少し大きいだけです。</p></details><span class="cid">audio.truePeakDelta</span></td>
+<td class="bt"><span class="v">−13.9 dBTP</span> <span class="nw">→ <span class="v"><b>−13.7 dBTP</b></span></span><span class="d">差 +0.2 dB</span></td><td class="lim">±1.5 dB</td><td class="n pc">13%</td><td class="h"><svg class="sp" role="img" aria-label="直近 10 回の割合の推移。最新 13%" width="120" height="28" viewBox="0 0 120 28"><line class="lim" x1="4" x2="116" y1="10.7" y2="10.7"/><polyline class="l" points="4.0,22.7 16.4,22.4 28.9,22.5 41.3,22.3 53.8,22.4 66.2,22.1 78.7,22.4 91.1,22.5 103.6,22.3 116.0,22.3"/><circle class="e-pass" cx="116.0" cy="22.3" r="3.5"/></svg></td></tr><tr class="pass" data-check-id="audio.lufsDelta" data-state="pass" data-usage="12">
+<td><span class="s pass" data-state="pass">合格</span></td><td><span class="name">音量 (LUFS)</span><details class="help"><summary aria-label="音量 (LUFS)の読み方"></summary><p>音の大きさ。1 LU は約 1 dB。</p></details><span class="cid">audio.lufsDelta</span></td>
+<td class="bt"><span class="v">−21.7 LUFS</span> <span class="nw">→ <span class="v"><b>−21.6 LUFS</b></span></span><span class="d">差 +0.06 LU</span></td><td class="lim">±0.5 LU</td><td class="n pc">12%</td><td class="h"><svg class="sp" role="img" aria-label="直近 10 回の割合の推移。最新 12%" width="120" height="28" viewBox="0 0 120 28"><line class="lim" x1="4" x2="116" y1="10.7" y2="10.7"/><polyline class="l" points="4.0,22.9 16.4,22.7 28.9,22.8 41.3,22.5 53.8,22.4 66.2,22.7 78.7,22.5 91.1,22.4 103.6,22.5 116.0,22.4"/><circle class="e-pass" cx="116.0" cy="22.4" r="3.5"/></svg></td></tr><tr class="pass" data-check-id="audio.duration" data-state="pass" data-usage="10">
+<td><span class="s pass" data-state="pass">合格</span></td><td><span class="name">音声の長さ</span><details class="help"><summary aria-label="音声の長さの読み方"></summary><p>基準との長さの差。+0.010 秒は 0.3 フレーム分です。</p></details><span class="cid">audio.duration</span></td>
+<td class="bt"><span class="v">10.000 秒</span> <span class="nw">→ <span class="v"><b>10.010 秒</b></span></span><span class="d">差 +0.010 秒</span></td><td class="lim">±0.1 秒</td><td class="n pc">10%</td><td class="h"><svg class="sp" role="img" aria-label="直近 10 回の割合の推移。最新 10%" width="120" height="28" viewBox="0 0 120 28"><line class="lim" x1="4" x2="116" y1="10.7" y2="10.7"/><polyline class="l" points="4.0,22.9 16.4,22.8 28.9,22.7 41.3,22.8 53.8,22.7 66.2,22.7 78.7,22.8 91.1,22.7 103.6,22.7 116.0,22.7"/><circle class="e-pass" cx="116.0" cy="22.7" r="3.5"/></svg></td></tr><tr class="pass" data-check-id="audio.corr" data-state="pass" data-usage="4">
+<td><span class="s pass" data-state="pass">合格</span></td><td><span class="name">波形の一致</span><details class="help"><summary aria-label="波形の一致の読み方"></summary><p>1.0 が完全に同じ波形。0.95 を割ると別の音です。</p></details><span class="cid">audio.corr</span></td>
+<td class="bt"><span class="v">1</span> <span class="nw">→ <span class="v"><b>0.998</b></span></span><span class="d">差 −0.002</span></td><td class="lim">0.95 以上</td><td class="n pc">4%</td><td class="h"><svg class="sp" role="img" aria-label="直近 10 回の割合の推移。最新 4%" width="120" height="28" viewBox="0 0 120 28"><line class="lim" x1="4" x2="116" y1="10.7" y2="10.7"/><polyline class="l" points="4.0,23.7 16.4,23.6 28.9,23.6 41.3,23.7 53.8,23.5 66.2,23.6 78.7,23.5 91.1,23.6 103.6,23.5 116.0,23.5"/><circle class="e-pass" cx="116.0" cy="23.5" r="3.5"/></svg></td></tr><tr class="pass" data-check-id="video.ssim@0・1・3・4・6・7・8・9" data-state="pass" data-usage="37">
+<td><span class="s pass" data-state="pass">合格</span></td><td><span class="name">映像 他 8 秒の似ている度合い (SSIM)</span><details class="help"><summary aria-label="映像 他 8 秒の似ている度合い (SSIM)の読み方"></summary><p>1.0 が基準と同じ。最小は 3 秒の 0.9944 です。</p></details><span class="cid">video.ssim@0・1・3・4・6・7・8・9</span></td>
+<td class="bt"><span class="v">1</span> <span class="nw">→ <span class="v"><b>最小 0.9944</b></span></span><span class="d">差 −0.0056</span></td><td class="lim">0.985 以上</td><td class="n pc">37%</td><td class="h"><span class="muted small">—</span></td></tr></tbody></table></div></details>
+<h3 id="evidence">証拠</h3>
+<p class="muted">問題のある秒がないので、フレームの比較は出していません。自分の目で見たいときは、<a href="#">recording.webm</a> と <a href="#">audio.wav</a> を開いてください。</p>
+
+<h2>B. 初めての run・<code>run.json</code> が無い古い run</h2>
+<h1 class="mono" style="font-size:22px">fixture-record-stream</h1>
+<div class="meta"><span class="s pass" data-state="pass">合格</span> · 初めての run · 16:39 JST (07:39 UTC)</div>
+<p class="lead"><span class="ok">出せます。</span>問題は見つかっていません。</p>
+<p class="sub">比べる過去の run がないので、悪化しているかは分かりません (割合の推移: 履歴なし)。</p>
+<div class="two">
+<div data-no-runjson="true"><h3 style="margin-top:0">検査範囲</h3><p class="muted"><b style="color:var(--ink)">記録なし。</b>この run には <code>run.json</code> がありません (T-308 より前の run)。何を検査したか、除外やマスクがあったかは分かりません。</p></div>
+<div><h3 style="margin-top:0">環境</h3><p class="muted"><b style="color:var(--ink)">記録なし。</b>ffmpeg・Chrome の版と負荷は残っていません。基準と版が違うかを調べるときは、もう一度実行してください。</p></div>
+</div>
+
+<h2>C. 一覧の先頭 (ほかの状態)</h2>
+<section data-total="7" data-failed="0" data-unreadable="0">
+<p class="lead"><span class="ok">全て合格です。</span>7 シナリオが全て合格しました。</p>
+<p class="sub">いちばん余裕が小さいのは fixture-record-stream (許容の 61%) です。</p>
+</section>
+<section data-total="7" data-failed="0" data-unreadable="2">
+<p class="lead"><span class="amber">確認できない run があります。</span>失敗はありませんが、7 シナリオのうち 2 件が読めませんでした。</p>
+<p class="sub">読めない run がある間は、「全て合格」とは言えません。<code>metrics.json</code> と <code>result.json</code> を確かめてください。</p>
+</section>
+<p class="mocknote">これは見た目の確認用のモックです。データは架空で、リンクの先は実在しません。</p>
+</main></body></html>

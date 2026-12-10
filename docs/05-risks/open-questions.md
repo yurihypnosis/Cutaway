@@ -10,8 +10,10 @@
 | Q5 | 80ms 遅延を、TypeScript の相互相関で安定して検出できるか | ADR-0006 の見直し | T-108 | **合成素材では確認済み** (+80 ms、実測 E9)。実際の音声は Q6 |
 | Q6 | 実際の音声 (音楽・ナレーション) でも、オフセットと corr が合成素材と同じ精度で出るか | ADR-0006 の見直し (audio-offset-finder の導入) | P3 (実素材が入ってから) | 未検証。合成素材は 440Hz のサイン波が優勢で、真のラグ以外でも相関が 0.9 前後になる (E13) ので、実素材で corr の弁別力を確かめる |
 | Q7 | 実際の配信後の動画で、`master` の既定閾値 (ssimMin 0.95 など) が妥当か。(`golden` の `truePeakDeltaMax` は、低ビットレート素材 (d) の +0.97 dB まで 0.03 dB しか余裕がなかったので、**2026-12-09 に 1.0 から 1.5 へ緩めた**。E11。残りの既定値の妥当性は T-302 の校正で見る) | analysis-spec 5.2 の既定値、T-302 | T-302 | 未検証 (暫定値。truePeakDeltaMax は決定済み) |
-| Q8 | `recordStream` の録画と master の位置合わせをどう行うか。録画は映像と音声の間に約 −80〜−100 ms のずれを持つ (E18) | `master` の `offsetMsMax` 50 ms・`avSkewMsMax` 80 ms の妥当性、`compare` の手順 (閃光の位置で映像の時刻を揃える・音声を先にずらす・許容を広げる)、T-301 | T-301 (T-302 の校正の前) | 未検証。T-203 では測っただけで決めていない |
-| Q9 | seek-sample のフレーム (PNG) を `compare` にどう渡すか。`compare` は動画ファイル 2 つを受け取り ffmpeg でフレームを抽出するが、`sampleFrames` は PNG を作る。ADR-0008 は baseline の PNG を ffmpeg 抽出と混ぜないとした | `analyze` に PNG ペアの入口 (例: `compareFramePairs`) を足すか、T-301 の設計 | T-301 の前 | 未決定。`analyze` が他の層を import しない規則は守る |
+| Q8 | `recordStream` の録画と master の位置合わせをどう行うか。録画は映像と音声の間に約 −80〜−100 ms のずれを持つ (E18) | `master` の `offsetMsMax` 50 ms・`avSkewMsMax` 80 ms の妥当性、`compare` の手順、T-301 | T-301 (T-302 の校正の前) | **P3 の範囲は決定済み** (E20、ADR-0009)。baseline も同じ経路 (record-stream の録画) で取って相殺する。録画どうしでは `audio.offsetMs` が 0 / ±21.4 ms になり、mut_c は検知できる。`golden` の既定閾値だと offset が落ちるので T-302 で校正する。**`master` プロファイル × record-stream は未解決** (ずれが残る)。P4 の広告 (T-402) で必要になったら再開する |
+| Q9 | seek-sample のフレーム (PNG) を `compare` にどう渡すか | `analyze` に PNG ペアの入口を足すか、T-301 の設計 | T-301 の前 | **決定済み** (ADR-0009)。`analyze` に `compareFramePairs` と映像だけの入口を足す。`analyze` が他の層を import しない規則は守る。golden の置き場は seek-sample が `golden/frames/`、record-stream が `golden/recording.webm` |
+| Q10 | 校正の規則 (5 回、`max(最悪値 × 2, 下限値)`) で、record-stream の `avSync.skew` の偽陽性を防げるか。E21 では校正の最悪値 10 ms (閾値 20 ms) に対し、校正後の実行で 19.375 ms が出て、余裕が 0.6 ms だった。E20 の録画どうし 7 組では −20.4〜+19.4 ms | analysis-spec 5.3 (回数・下限値・倍率)、T-302、NFR-7 | 実際の対象サイトの録画で測る前に、record-stream の校正を 10 回以上で測り直すとき (P4 の前) | 未検証。P3 の完了条件は満たした (E21)。候補: 校正の回数を増やす、`avSkewMsMax` の下限値を 20 → 40 ms (analysis-spec 5.2 の `golden` の既定値) に上げる、録画どうしの揺れ (約 ±21 ms) を見て倍率を決める |
+| Q11 | 実時間の録画 (record-stream) は、実行時の負荷でずれる。ffmpeg 9.1 で `scenario.spec.ts` を 2 回回したところ、load average 12 前後で record-stream の SSIM が 0.92 に落ち、mut_c の見逃しも 1 回出た (E22)。同じテストを 3 回目に回すと、load 13.79 でも全て通った (間欠的)。ffmpeg の版・負荷・golden の質のどれが原因かは未切り分け。どう実行環境を整えるか | ローカルは Docker や dev サーバーなどと同居していて負荷が読めない。候補: 実行前に load average を確認して待つ、録画のテストだけ専用の環境 (CI の専用ランナー、T-601) で回す、録画の揺れを許す校正 (Q10) | P4 の前 | 未決定。まず、T-305 の `pnpm test:report -- --web` で負荷つきの記録を溜め、負荷の低い時に通るかを切り分ける |
 
 ## リスク
 | リスク | 影響 | 対策 |
@@ -27,4 +29,4 @@
 | DRM 保護のコンテンツ | canvas 取得や `captureStream` が不可 | 対象は自分の素材 (DRM なし) に限定。T-201 で確認 |
 | ffmpeg のバージョン変更 | 数値が少し動く | テストは範囲で判定し、ずれたら [実測ログ](../03-research/experiments.md) と閾値を更新 |
 | ツールの保守状況 (sounddiff など新しい OSS) | 突然使えなくなる | 重要な依存にしない (ADR-0002) |
-| VMAF 用 ffmpeg の導入 | システム変更を伴う | T-304 の着手時に確認してから入れる |
+| VMAF 用 ffmpeg の導入 | システム変更を伴う。**実際に、`brew install ffmpeg-full` が依存 (x265 など) を更新して ffmpeg 8.0.1 を壊した** (2026-12-10、E22) | 確認してから入れた。復旧は `brew reinstall ffmpeg` で 9.1 に上げ、実測を測り直した。今後 `brew install` の前に `brew install --dry-run` で、更新される依存を確認する |
