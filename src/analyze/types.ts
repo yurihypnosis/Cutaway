@@ -16,6 +16,8 @@ export type Thresholds = {
   offsetMsMax: number;
   corrMin: number;
   avSkewMsMax: number;
+  /** 整列後の波形の残差 (dB) の上限。負の値で、小さいほど厳しい (analysis-spec 3.5・5.2) */
+  residualDbMax: number;
 };
 
 export type CompareOptions = {
@@ -24,7 +26,8 @@ export type CompareOptions = {
   thresholds: Thresholds;
   /** ignoreRanges は times から除いて渡す */
   video: { times: number[]; masks: Mask[]; frameScan: boolean };
-  audio: { enabled: boolean };
+  /** align: 開始位置を揃えた波形の残差 (`audio.waveform`) も測る (analysis-spec 3.5、既定 false) */
+  audio: { enabled: boolean; align?: boolean };
   marker: { enabled: boolean };
   /** 指定すると、閾値割れの時刻の frames/ baseline-frames/ diff/ をここに保存する */
   outDir?: string;
@@ -75,8 +78,11 @@ export type AudioMetrics = {
   silences: SilenceInterval[];
 };
 
-/** 対象の音声。基準との位置合わせの結果 (offsetMs / corr) を持つ。silent は、どちらかが無音だったとき true */
-export type TargetAudioMetrics = AudioMetrics & { offsetMs: number; corr: number; silent?: boolean };
+/** 整列後の波形の残差 (analysis-spec 3.5)。`silent` は、どちらかが無音だったとき true (`residualDb` は 0) */
+export type WaveformMetrics = { lagMs: number; residualDb: number; overlapSec: number; silent?: boolean };
+
+/** 対象の音声。基準との位置合わせの結果 (offsetMs / corr) を持つ。silent は、どちらかが無音だったとき true。waveform は `audio.align` のときだけ */
+export type TargetAudioMetrics = AudioMetrics & { offsetMs: number; corr: number; silent?: boolean; waveform?: WaveformMetrics };
 
 export type Metrics = {
   schemaVersion: 1;

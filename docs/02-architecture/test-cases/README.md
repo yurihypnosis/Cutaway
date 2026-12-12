@@ -69,7 +69,7 @@
 - TC-108-07 の「全無音の PCM」は、素材を作らず `new Float32Array(80000)` でよい。
 
 ## 件数
-P1 (T-101〜T-112) は 145 件、P2 以降の骨子は 81 件、合計 226 件。
+P1 (T-101〜T-112) は 145 件、P2 以降の骨子は 98 件、合計 243 件。
 
 | チケット | 件数 | テストファイル | 定義 |
 |---|---|---|---|
@@ -97,6 +97,7 @@ P1 (T-101〜T-112) は 145 件、P2 以降の骨子は 81 件、合計 226 件�
 | T-307 | 17 | `report-compare.test.ts` | [p2-p6-outline.md](p2-p6-outline.md) |
 | T-308 | 6 | `report-context.test.ts` | [p2-p6-outline.md](p2-p6-outline.md) |
 | T-309 | 8 | `report-timeline.test.ts` | [p2-p6-outline.md](p2-p6-outline.md) |
+| T-310 | 17 | `waveform.test.ts` | [p2-p6-outline.md](p2-p6-outline.md) |
 | T-401 | 2 | `ad.spec.ts` | [p2-p6-outline.md](p2-p6-outline.md) |
 | T-402 | 2 | `ad.spec.ts` | [p2-p6-outline.md](p2-p6-outline.md) |
 | T-403 | 2 | `targets.test.ts`、`ad.spec.ts` | [p2-p6-outline.md](p2-p6-outline.md) |

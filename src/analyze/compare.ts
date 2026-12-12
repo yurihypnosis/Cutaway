@@ -1,4 +1,4 @@
-import { decodePcm, estimateOffset, findMarker } from "./align.ts";
+import { alignWaveform, decodePcm, estimateOffset, findMarker } from "./align.ts";
 import { audioChecks } from "./audio-checks.ts";
 import { detectSilence, measureLoudness } from "./audio-compare.ts";
 import { AnalysisError, ffmpegVersion, probe } from "./ffmpeg.ts";
@@ -68,7 +68,11 @@ export const compare = async (
       decodePcm(target),
     ]);
     const { offsetMs, corr, silent } = estimateOffset(basePcm, targetPcm);
-    return { base, target: { ...tgt, offsetMs, corr, ...(silent ? { silent } : {}) } };
+    // 開始位置のずれを引いた波形の残差 (オプトイン。48 kHz で読み直す。analysis-spec 3.5)
+    const waveform = options.audio.align
+      ? alignWaveform(...(await Promise.all([decodePcm(baseline, { sampleRate: 48000 }), decodePcm(target, { sampleRate: 48000 })])), offsetMs)
+      : undefined;
+    return { base, target: { ...tgt, offsetMs, corr, ...(silent ? { silent } : {}), ...(waveform ? { waveform } : {}) } };
   };
 
   // --- 同期マーカー (閃光フレームの時刻) ---

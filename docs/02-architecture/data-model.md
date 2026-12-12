@@ -20,6 +20,7 @@
 | `video.masks` | `{ x, y, w, h }[]` (基準の解像度の px) | `[]` | 比較から外す矩形 |
 | `video.frameScan` | boolean | `false` | 全フレームスキャン (FR-3) をする |
 | `audio.enabled` | boolean | `true` | 音声を比べる |
+| `audio.align` | boolean | `false` | 開始位置を揃えた波形の残差 (`audio.waveform`、analysis-spec 3.5、FR-19) も測る |
 | `marker.enabled` | boolean | `false` | 閃光マーカーで A/V スキューを見る (FR-7) |
 | `thresholds` | `Partial<Thresholds>` | `{}` | `profile` の既定値を上書きする |
 
@@ -29,7 +30,7 @@
 - `thresholds` に未知のキーがあればエラーにする。
 
 ### Thresholds
-`ssimMin`、`lufsDeltaMax`、`truePeakDeltaMax`、`durationTolSec`、`silenceTolMs`、`offsetMsMax`、`corrMin`、`avSkewMsMax`。意味と既定値は analysis-spec 5.2。
+`ssimMin`、`lufsDeltaMax`、`truePeakDeltaMax`、`durationTolSec`、`silenceTolMs`、`offsetMsMax`、`corrMin`、`avSkewMsMax`、`residualDbMax`。意味と既定値は analysis-spec 5.2。
 
 ## 2. 成果物 (`artifacts/`、gitignore)
 1 回の実行 (run) ごとに 1 フォルダ。
@@ -67,7 +68,8 @@ artifacts/<scenario-id>/<run-id>/        run-id = 20261209T031500Z (UTC)
   "audio": {
     "integratedLufs": -21.7, "truePeakDbtp": -13.8, "durationSec": 10.0,
     "silences": [{ "startSec": 6.108, "endSec": 7.099 }],
-    "offsetMs": 80.0, "corr": 0.9993
+    "offsetMs": 80.0, "corr": 0.9993,
+    "waveform": { "lagMs": 80.0, "residualDb": -35.8, "overlapSec": 9.92 }
   },
   "warnings": []
 }
@@ -76,6 +78,7 @@ artifacts/<scenario-id>/<run-id>/        run-id = 20261209T031500Z (UTC)
 - `video.frameScan` は `video.frameScan: true` のときだけ入る。`markerTimeSec` は `marker.enabled` のときだけ入る (見つからなければ `null`)。
 - 数値は上の例のとおり、実測ログ E2・E3 の値と同じ意味。
 - **`audio.silent`** は、基準か対象のどちらかが無音で offset / corr を測れなかったときだけ `true` で入る (`offsetMs` = 0、`corr` = 0)。`audio.corr` のチェックは `reason: "silent-input"` で失敗する。
+- **`audio.waveform`** は、`audio.align` のときだけ入る (`lagMs` = 整数サンプルに詰めたラグ、`residualDb` = 整列後の残差、`overlapSec` = 重なった長さ。無音なら `silent: true`、`residualDb` = 0)。チェック `audio.waveform` は `reason: "waveform differs"` か `"silent-input"` で失敗する。
 
 ### 3.2 `result.json`
 ```json

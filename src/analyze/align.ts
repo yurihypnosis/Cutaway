@@ -1,4 +1,5 @@
 import { AnalysisError, probe, run, runBinary } from "./ffmpeg.ts";
+import type { WaveformMetrics } from "./types.ts";
 
 const DEFAULT_SAMPLE_RATE = 8000;
 const DEFAULT_MAX_LAG_MS = 500;
@@ -101,4 +102,76 @@ export const findMarker = async (file: string, opts: { yavgMin?: number } = {}):
     if (y && Number(y[1]) >= yavgMin) return ptsTime;
   }
   return null;
+};
+
+const WAVEFORM_SAMPLE_RATE = 48000;
+// 粗いラグ (8 kHz の 1 サンプル = 48 kHz の 6 サンプル) の周りを、整数サンプルで詰める幅
+const FINE_SEARCH_SAMPLES = 8;
+// 残差の下限 (dB)。完全一致 (残差 0) を −∞ にしない
+const MIN_RESIDUAL_DB = -120;
+
+const round3 = (v: number): number => Math.round(v * 1e3) / 1e3;
+
+/**
+ * 開始位置のずれを引いた後の波形の残差を測る (analysis-spec 3.5)。`baseline` `target` は 48 kHz mono の PCM。
+ * 粗いラグ (`estimateOffset` の `offsetMs`。正 = 対象が遅れている) の ±8 サンプルを、正規化相互相関で詰めて、
+ * 整数サンプルの最良ラグを決める。対象をそのラグだけずらし、重なる区間で、利得をあてはめた残差を測る:
+ * `g = Σ(x·y) / Σx²`、`residualDb = 10·log10(Σ(y − g·x)² / Σy²)` (x = 基準、y = 対象)。利得は引くので、音量の差は含まない。
+ * どちらかが (全体か、重なる区間で) 無音なら `silent: true`、`residualDb: 0`。
+ */
+export const alignWaveform = (
+  baseline: Float32Array,
+  target: Float32Array,
+  coarseOffsetMs: number,
+  opts: { sampleRate?: number } = {},
+): WaveformMetrics => {
+  const sampleRate = opts.sampleRate ?? WAVEFORM_SAMPLE_RATE;
+  const silent: WaveformMetrics = { lagMs: 0, residualDb: 0, overlapSec: 0, silent: true };
+  if (baseline.length === 0 || target.length === 0 || rms(baseline) < SILENT_RMS || rms(target) < SILENT_RMS) {
+    return silent;
+  }
+
+  // target[i] と baseline[i − lag] を、重なる区間で比べる (estimateOffset と同じ向き)
+  const overlap = (lag: number) => ({ from: Math.max(0, lag), to: Math.min(target.length, baseline.length + lag) });
+  const sums = (lag: number) => {
+    const { from, to } = overlap(lag);
+    let sxy = 0;
+    let sxx = 0;
+    let syy = 0;
+    for (let i = from; i < to; i++) {
+      const x = baseline[i - lag]!;
+      const y = target[i]!;
+      sxy += x * y;
+      sxx += x * x;
+      syy += y * y;
+    }
+    return { sxy, sxx, syy, n: Math.max(0, to - from) };
+  };
+
+  const coarse = Math.round((coarseOffsetMs * sampleRate) / 1000);
+  let bestLag = coarse;
+  let bestCorr = -2;
+  for (let lag = coarse - FINE_SEARCH_SAMPLES; lag <= coarse + FINE_SEARCH_SAMPLES; lag++) {
+    const s = sums(lag);
+    if (s.n === 0) continue;
+    const r = s.sxy / Math.sqrt(s.sxx * s.syy + 1e-30);
+    if (r > bestCorr) {
+      bestCorr = r;
+      bestLag = lag;
+    }
+  }
+
+  const { sxy, sxx, syy, n } = sums(bestLag);
+  // 重なる区間が無い、または、重なる区間のどちらかが無音のときは、比べられない
+  if (n === 0 || sxx / n < SILENT_RMS ** 2 || syy / n < SILENT_RMS ** 2) return silent;
+
+  const g = sxy / sxx;
+  const { from, to } = overlap(bestLag);
+  let ee = 0;
+  for (let i = from; i < to; i++) {
+    const e = target[i]! - g * baseline[i - bestLag]!;
+    ee += e * e;
+  }
+  const residualDb = Math.max(MIN_RESIDUAL_DB, 10 * Math.log10(Math.max(ee / syy, 1e-30)));
+  return { lagMs: round3((bestLag * 1000) / sampleRate), residualDb: round3(residualDb), overlapSec: round3(n / sampleRate) };
 };

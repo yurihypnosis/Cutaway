@@ -33,6 +33,7 @@
 | [T-307](T-307-report-compare-view.md) | レポートの比較の見せ方 (使用率・マトリクス・履歴) | P3 | todo | T-303, T-306 |
 | [T-308](T-308-report-run-context.md) | run の文脈 (検査範囲・環境) の記録と表示 | P3 | todo | T-301, T-302, T-307 |
 | [T-309](T-309-report-timeline-evidence.md) | 時間軸・波形・聞き比べ (証拠の見せ方) | P3 | todo | T-308 |
+| [T-310](T-310-audio-waveform-align.md) | 開始位置を揃えた波形の残差 (`audio.waveform`) | P3 | doing | T-108, T-110, T-112, T-302 |
 | [T-401](T-401-ima-page.md) | IMA サンプルタグのテストページ | P4 | todo | T-203 |
 | [T-402](T-402-ad-metrics.md) | 広告メトリクス | P4 | todo | T-110, T-401 |
 | [T-403](T-403-ad-on-site.md) | 対象サイト上の広告検知 | P4 | todo | T-402 |

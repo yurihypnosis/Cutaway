@@ -19,6 +19,7 @@ pnpm report:overview # 全シナリオ (動画) のリグレッション一覧 a
 pnpm test:report # ツールのテスト結果を reports/<run-id>/test-report.html にまとめる (-- --web で実ブラウザも)
 pnpm fixtures    # 合成素材の生成 (T-101 で実装)
 pnpm compare -- <baseline> <target>   # 2 つのファイルを比べる (T-110 で実装)
+pnpm compare -- <baseline> <target> --align   # 開始位置を揃えた波形の残差 (audio.waveform) も測る (T-310)
 ```
 
 ## 進捗

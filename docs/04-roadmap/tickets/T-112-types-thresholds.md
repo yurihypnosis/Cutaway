@@ -21,6 +21,6 @@
 ケース定義: [p1-compare.md](../../02-architecture/test-cases/p1-compare.md#t-112-types-thresholds) の T-112。テストファイル: `tests/unit/thresholds.test.ts`。ケースは `it.todo` (Playwright は `test.fixme`) として定義済み。着手時に実テストへ置き換える。
 
 ## 受け入れ条件
-- [x] `DEFAULT_THRESHOLDS.golden` / `.master` の 8 つの値が、analysis-spec 5.2 の表と一致する (テストがドキュメントの表を読んで比べる) (TC-112-01, TC-112-02)
+- [x] `DEFAULT_THRESHOLDS.golden` / `.master` の 9 つの値が、analysis-spec 5.2 の表と一致する (テストがドキュメントの表を読んで比べる) (TC-112-01, TC-112-02)
 - [x] `golden` の各閾値は、`master` と同じかそれより厳しい (下限は大きく、上限は小さい) (TC-112-03)
 - [x] 型は他の層を import しない (NFR-2) (TC-112-05)

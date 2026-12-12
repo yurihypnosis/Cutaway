@@ -9,10 +9,11 @@ import { formatRunId, log, reportError, summarize, writeRunFiles } from "./commo
 // 終了コード: 0 = 全チェック合格、1 = 1 つ以上失敗、2 = エラー (ENV / INPUT / EXEC)。
 // `--json` は result.json と同じ形を stdout に出す。人向けの出力は stderr に出し、stdout を汚さない。
 
-const USAGE = `usage: compare <baseline> <target> [--profile golden|master] [--timestamps 1,2,3] [--scan] [--out <dir>] [--json]
+const USAGE = `usage: compare <baseline> <target> [--profile golden|master] [--timestamps 1,2,3] [--scan] [--align] [--out <dir>] [--json]
   --profile     既定閾値の組 (既定: golden)
   --timestamps  サンプルする時刻 (秒、カンマ区切り。既定: 0 から 1 秒刻み)
   --scan        全フレームスキャンもする
+  --align       開始位置を揃えた波形の残差 (audio.waveform) も測る
   --out         成果物の出力先 (既定: artifacts/compare-<run-id>)
   --json        result.json と同じ形を標準出力に出す
 exit code: 0 = 合格、1 = 失敗 (回帰を検知)、2 = エラー
@@ -22,6 +23,7 @@ const OPTIONS = {
   profile: { type: "string" },
   timestamps: { type: "string" },
   scan: { type: "boolean" },
+  align: { type: "boolean" },
   out: { type: "string" },
   json: { type: "boolean" },
   help: { type: "boolean", short: "h" },
@@ -57,6 +59,7 @@ export const main = async (argv: string[]): Promise<number> => {
       baseline: { golden: baseline },
       ...(values.profile === undefined ? {} : { profile: values.profile as "golden" | "master" }),
       video: { ...(timestamps ? { timestamps } : {}), frameScan: values.scan === true },
+      ...(values.align ? { audio: { align: true } } : {}),
     });
     // 時刻の展開に基準の長さが要る。ファイルが無ければ INPUT、ffmpeg が無ければ ENV
     const { durationSec } = await probe(baseline);

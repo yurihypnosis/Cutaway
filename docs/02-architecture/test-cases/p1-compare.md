@@ -76,9 +76,9 @@
 
 | ID | 種別 | 前提 (Given) | 操作 (When) | 期待 (Then) | 条件 |
 |---|---|---|---|---|---|
-| TC-112-01 | 正常 | `docs/02-architecture/analysis-spec.md` の 5.2 の表 | 表を読み、`DEFAULT_THRESHOLDS.golden` と比べる | 8 つの値が全て一致 | AC |
-| TC-112-02 | 正常 | 同上 | `DEFAULT_THRESHOLDS.master` と比べる | 8 つの値が全て一致 | AC |
+| TC-112-01 | 正常 | `docs/02-architecture/analysis-spec.md` の 5.2 の表 | 表を読み、`DEFAULT_THRESHOLDS.golden` と比べる | 9 つの値が全て一致 | AC |
+| TC-112-02 | 正常 | 同上 | `DEFAULT_THRESHOLDS.master` と比べる | 9 つの値が全て一致 | AC |
 | TC-112-03 | 正常 | `DEFAULT_THRESHOLDS` | 下限 (`ssimMin` `corrMin`) と上限 (他) を比べる | golden の下限 ≥ master の下限、golden の上限 ≤ master の上限 | AC |
-| TC-112-04 | 正常 | `DEFAULT_THRESHOLDS` | キーを列挙 | `ssimMin` `lufsDeltaMax` `truePeakDeltaMax` `durationTolSec` `silenceTolMs` `offsetMsMax` `corrMin` `avSkewMsMax` だけ | 追加 |
+| TC-112-04 | 正常 | `DEFAULT_THRESHOLDS` | キーを列挙 | `ssimMin` `lufsDeltaMax` `truePeakDeltaMax` `durationTolSec` `silenceTolMs` `offsetMsMax` `corrMin` `avSkewMsMax` `residualDbMax` (T-310 で追加) だけ | 追加 |
 | TC-112-05 | 正常 | `src/analyze/**/*.ts` のソース | import 文を走査 | `config` `capture` `targets` `report` `cli` への import が無い | AC |
 

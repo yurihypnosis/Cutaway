@@ -19,6 +19,10 @@ type UpperKey = keyof typeof UPPER_FLOORS;
 
 const LOWER_MARGIN = 0.005;
 
+/** 整列後の残差 (dB) の閾値は、`max(最悪値 + 余裕, 下限)` (analysis-spec 5.3)。負の値で、小さいほど厳しいので、「下限」は緩い側の値 */
+const RESIDUAL_MARGIN_DB = 6;
+const RESIDUAL_FLOOR_DB = -20;
+
 const round6 = (v: number): number => Math.round(v * 1e6) / 1e6;
 /** 小数 3 桁に切り下げる。0.985 が 984.9999999999999 になる浮動小数の誤差で 0.984 に落ちないよう、先に丸める */
 const floor3 = (v: number): number => Math.floor(Math.round(v * 1e9) / 1e6) / 1000;
@@ -54,6 +58,11 @@ export const worstValues = (results: Result[]): WorstValues => {
       if (num(c.actual)) upper("offsetMsMax", c.actual);
     } else if (c.id === "avSync.skew") {
       if (num(c.actual)) upper("avSkewMsMax", c.actual);
+    } else if (c.id === "audio.waveform") {
+      // 残差 (dB) は絶対値でなく、一番大きい (一番一致しない) 値が最悪。無音は測れていない
+      if (num(c.actual) && c.reason !== "silent-input") {
+        worst.residualDbMax = worst.residualDbMax === undefined ? c.actual : Math.max(worst.residualDbMax, c.actual);
+      }
     }
   };
   for (const r of results) r.checks.forEach(take);
@@ -65,6 +74,7 @@ export const worstValues = (results: Result[]): WorstValues => {
  * - 下限 (`ssimMin` `corrMin`): `最悪値 − 0.005` を小数 3 桁に切り下げ。
  * - 上限: `max(最悪値 × 2, 下限値)`。
  * - どちらも、`master` の既定値より緩くなるときは `master` の値にする (golden が master より緩いのは矛盾するため)。
+ * - `residualDbMax` (整列後の残差、dB): `max(最悪値 + 6, −20)`。−20 より厳しくしない。`master` への丸めは掛けない (下限が `master` と同じ −20 なので、丸めると常に −20 になる)。
  * 測っていない指標 (`worst` に無いキー) は、結果にも入れない (既定値のまま使う)。
  */
 export const calibrateThresholds = (worst: WorstValues, master: Thresholds): Partial<Thresholds> => {
@@ -76,6 +86,9 @@ export const calibrateThresholds = (worst: WorstValues, master: Thresholds): Par
   for (const key of Object.keys(UPPER_FLOORS) as UpperKey[]) {
     const w = worst[key];
     if (w !== undefined) out[key] = Math.min(Math.max(round6(w * 2), UPPER_FLOORS[key]), master[key]);
+  }
+  if (worst.residualDbMax !== undefined) {
+    out.residualDbMax = Math.max(round6(worst.residualDbMax + RESIDUAL_MARGIN_DB), RESIDUAL_FLOOR_DB);
   }
   return out;
 };

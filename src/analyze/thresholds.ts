@@ -11,6 +11,7 @@ export const DEFAULT_THRESHOLDS: Record<Profile, Thresholds> = {
     offsetMsMax: 20,
     corrMin: 0.99,
     avSkewMsMax: 40,
+    residualDbMax: -30,
   },
   master: {
     ssimMin: 0.95,
@@ -21,5 +22,6 @@ export const DEFAULT_THRESHOLDS: Record<Profile, Thresholds> = {
     offsetMsMax: 50,
     corrMin: 0.95,
     avSkewMsMax: 80,
+    residualDbMax: -20,
   },
 };

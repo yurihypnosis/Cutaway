@@ -12,7 +12,7 @@ Cutaway の全体像・要件・設計・仕様・調査・チケットをまと
 7. [02-architecture/interfaces.md](02-architecture/interfaces.md): コマンドとモジュールの入口。
 8. [02-architecture/test-strategy.md](02-architecture/test-strategy.md): 合成素材と期待値表、テスト一覧。
 9. [02-architecture/test-cases/](02-architecture/test-cases/README.md): **実装より先に定義したテストケース** (TC ID、前提・操作・期待値)。
-10. [02-architecture/decisions/](02-architecture/decisions/README.md): 設計判断 (ADR 0001〜0010)。
+10. [02-architecture/decisions/](02-architecture/decisions/README.md): 設計判断 (ADR 0001〜0011)。
     - レポートを作る・直すときは、[02-architecture/report-design.md](02-architecture/report-design.md) (読み手の問い・比較情報・表現) を先に読む。
 11. [03-research/](03-research/tool-selection.md): ツール比較と、手元での実測。
 12. [04-roadmap/roadmap.md](04-roadmap/roadmap.md) と [tickets/](04-roadmap/tickets/README.md): フェーズと作業単位。
@@ -25,7 +25,7 @@ docs/
 ├─ README.md                      入口 (このファイル)
 ├─ 01-overview/                   何を・なぜ
 │   ├─ overview.md                目的・ユースケース・スコープ・成功基準
-│   ├─ requirements.md            FR-1〜FR-18 / NFR-1〜NFR-7 とチケットの対応
+│   ├─ requirements.md            FR-1〜FR-19 / NFR-1〜NFR-7 とチケットの対応
 │   └─ glossary.md
 ├─ 02-architecture/               どう作るか
 │   ├─ architecture.md            層・依存・キャプチャ方式
@@ -35,7 +35,7 @@ docs/
 │   ├─ report-design.md           レポートの情報設計 (読み手の問い・比較情報・表現)
 │   ├─ test-strategy.md           合成素材・期待値・テスト一覧
 │   ├─ test-cases/                テストケース定義 (TC-…)。p1-*.md、p2-p6-outline.md、README.md
-│   └─ decisions/                 ADR 0001〜0010
+│   └─ decisions/                 ADR 0001〜0011
 ├─ 03-research/                   調べたこと
 │   ├─ tool-selection.md          ツール比較
 │   ├─ experiments.md             実測ログ (E1〜E22)。数値の根拠
