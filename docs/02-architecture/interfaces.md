@@ -11,7 +11,7 @@
 | `pnpm typecheck` | 型検査 | T-001 | 実装済み |
 | `pnpm test:web` | 実サイトを開くテスト (`@web`)。手動実行 | T-001 | 設定のみ |
 | `pnpm fixtures` | 合成素材と変異素材を `fixtures/` に生成 | T-101 | 予定 (script は名前だけ) |
-| `pnpm compare -- <baseline> <target> [--profile golden\|master] [--timestamps 1,2,3] [--scan] [--out <dir>] [--json]` | 2 つのファイルを比べる。シナリオ不要。成果物は `--out` (既定 `artifacts/compare-<run-id>`) に `metrics.json` `result.json` `diff/` など | T-110 | 実装済み |
+| `pnpm compare -- <baseline> <target> [--profile golden\|master] [--timestamps 1,2,3] [--scan] [--align] [--out <dir>] [--json]` | 2 つのファイルを比べる。シナリオ不要。成果物は `--out` (既定 `artifacts/compare-<run-id>`) に `metrics.json` `result.json` `diff/` など | T-110 | 実装済み |
 | `pnpm run:scenario <id> [--scenarios <dir>] [--baselines <dir>] [--artifacts <dir>] [--json]` | シナリオ (`scenarios/<id>.ts`) を通しで実行。成果物は `artifacts/<id>/<run-id>/`。**golden は書き換えない** | T-301 | 実装済み |
 | `pnpm serve:fixtures` | 自前プレーヤー (`tests/web/fixtures/player.html`) と合成素材を `127.0.0.1:8123` で配る。`scenarios/` の `web` サンプルの前に起動する | T-301 | 実装済み |
 | `pnpm baseline:update <id> [--scenarios <dir>] [--baselines <dir>]` | golden を取り直す。**golden を書き換えるのはこのコマンドだけ**。`baselines/<id>/` の中の golden だけ更新できる (外のファイル・共有している golden は拒否)。`file` は対象のファイルをコピー、`web` は `run:scenario` と同じ捕捉で取る。校正は消える | T-302 | 実装済み |
@@ -76,13 +76,15 @@ decodePcm(file: string, opts?: { sampleRate?: number }): Promise<Float32Array>  
 estimateOffset(baseline: Float32Array, target: Float32Array,
                opts?: { sampleRate?: number; maxLagMs?: number }): { offsetMs: number; corr: number; silent: boolean }  // 3.4。どちらかが無音なら silent: true、corr: 0
 findMarker(file: string, opts?: { yavgMin?: number }): Promise<number | null>   // 4。秒。見つからなければ null
+alignWaveform(baseline: Float32Array, target: Float32Array, coarseOffsetMs: number,
+              opts?: { sampleRate?: number }): { lagMs: number; residualDb: number; overlapSec: number; silent?: boolean }  // 3.5 (T-310)。48 kHz の PCM を渡す (既定 48000)。どちらかが無音なら silent: true、residualDb: 0
 ```
 
 ### `src/analyze/video-checks.ts` (T-105) と `src/analyze/audio-checks.ts` (T-109)
 ```ts
 videoChecks(samples: FrameSample[], scan: FrameScan | undefined, t: Thresholds): Check[]   // video.ssim@<t>、video.scan
-audioChecks(baseline: AudioMetrics, target: TargetAudioMetrics, t: Thresholds): Check[]    // audio.lufsDelta / truePeakDelta / duration / silence / offset / corr
-// AudioMetrics = { integratedLufs, truePeakDbtp, durationSec, silences }。TargetAudioMetrics = AudioMetrics & { offsetMs, corr, silent? } (基準との位置合わせの結果。metrics.json の audio と同じ形)
+audioChecks(baseline: AudioMetrics, target: TargetAudioMetrics, t: Thresholds): Check[]    // audio.lufsDelta / truePeakDelta / duration / silence / offset / corr、target.waveform があれば最後に audio.waveform (T-310)
+// AudioMetrics = { integratedLufs, truePeakDbtp, durationSec, silences }。TargetAudioMetrics = AudioMetrics & { offsetMs, corr, silent?, waveform? } (基準との位置合わせの結果。metrics.json の audio と同じ形)
 // Check = { id: string; pass: boolean; actual: unknown; limit: unknown; reason?: string }
 ```
 測った値 (数値) を受けてチェックを組み立てる純関数。ffmpeg を呼ばない (境界値のテストを合成の値で書ける)。`compare` (T-110) がこれらと測定をつなぐ。

@@ -14,5 +14,6 @@
 | [0008](0008-baseline-self-managed.md) | baseline は自前で管理し、判定の主指標は SSIM のまま (Playwright のスナップショットは使わない) | 採用 |
 | [0009](0009-same-path-baseline-alignment.md) | 録画のずれは同じ経路の golden で相殺し、seek-sample の PNG は PNG ペアで比べる | 採用 |
 | [0010](0010-report-display-only.md) | レポートは判定を変えず、使用率は表示専用にする。JavaScript は使わない | 採用 |
+| [0011](0011-waveform-residual-opt-in.md) | 開始位置のずれを引いた後の波形の残差を、オプトインの判定 `audio.waveform` として足す | 採用 |
 
 書式: コンテキスト / 決定 / 理由 / 結果 / 再評価の条件。

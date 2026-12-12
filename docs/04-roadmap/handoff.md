@@ -1,6 +1,6 @@
 # 引き継ぎ: 次のセッションの進め方
 
-2026-12-10 時点のスナップショット。P2 (捕捉スパイク) が終わり、P3 の T-301〜T-303 (シナリオ実行・baseline 運用・レポート) とテストレポート (T-305)・動画のリグレッション一覧 (T-306) も終わった。**残りは T-304 (VMAF) と、P4 以降。ffmpeg は 9.1 に上げた (E22)。実ブラウザの再確認は未了 (Q11)**。**チケットの状態の正は [tickets/README.md](tickets/README.md)**。ここには「次に何をどの順で進めるか」と、「他の文書に書いていない、これまでのセッションで分かった文脈」をまとめる。フェーズが終わるたびに、この文書を次のフェーズの入口として書き直す (古い内容は、各文書に移してから消す)。
+2026-12-12 時点のスナップショット。**この日、開始位置を揃えた波形の残差 `audio.waveform` (T-310、`--align`) を足し、差分の大きさを変えた検知力の実験 (E24) をした。** その前に、P2 (捕捉スパイク) が終わり、P3 の T-301〜T-303 (シナリオ実行・baseline 運用・レポート) とテストレポート (T-305)・動画のリグレッション一覧 (T-306) も終わった。**残りは T-304 (VMAF) と、P4 以降。ffmpeg は 9.1 に上げた (E22)。実ブラウザの再確認は未了 (Q11)**。**チケットの状態の正は [tickets/README.md](tickets/README.md)**。ここには「次に何をどの順で進めるか」と、「他の文書に書いていない、これまでのセッションで分かった文脈」をまとめる。フェーズが終わるたびに、この文書を次のフェーズの入口として書き直す (古い内容は、各文書に移してから消す)。
 
 ## 1. 再開の手順
 1. 読む順番: [CLAUDE.md](../../CLAUDE.md) → [docs/README.md](../README.md) → この文書 → 着手するチケット → その依存チケット → チケットの「仕様」のリンク先 → 関連 ADR。
@@ -13,7 +13,7 @@
    pnpm typecheck                 # エラーなし
    ```
    `fixtures/` が無ければ `pnpm fixtures`。
-3. git は `main` ブランチ。**P3 の T-301〜T-306 と ffmpeg 9.1 への更新の変更は、まだコミットしていない** (`git status` で確認。コミットは頼まれてから)。最新のコミットは P2 の完了 (9bd62e1)。プッシュはしていない。コミット・プッシュ・`brew install` など外に出る操作は、頼まれるまでしない。
+3. git: P3 の T-301〜T-306 と ffmpeg 9.1 への更新は PR #1、レポートの設計 (T-307〜T-309) は PR #2 でマージ済み (`main`)。**T-310 と E24 は、ブランチ `feat/audio-waveform-align` の PR で出した** (`gh pr list` で確認)。コミット・プッシュ・`brew install` など外に出る操作は、頼まれるまでしない。
 
 ## 2. 現在地
 | 項目 | 状態 |
@@ -25,14 +25,29 @@
 | `src/` | `analyze/` (ffmpeg・映像 (`compareFramePairs` を含む)・音声・compare (`compareFrameDirs` を含む)・calibrate・remux)、`config/schema.ts` (zod、`BaselineMetaSchema`)、`capture/` (`sampleFrames`、`recordStream`)、`targets/web-player/player.ts` (`withPlayer`)、`report/html-report.ts` (`renderReport`)、`cli/` (`compare`・`run-scenario`・`baseline-update`・`calibrate`・`baseline-store`・`common`) |
 | `scenarios/` | サンプル 7 つ (`fixture-file-clean` / `-mut-a` / `-mut-c`、`fixture-seek-sample` / `-mut-a`、`fixture-record-stream` / `-mut-c`)。`web` のサンプルは `pnpm serve:fixtures` を先に起動し、`baseline:update` で golden を作ってから動かす |
 | `tests/web/` | `fixtures/player.html` (`?src=<名前>.mp4` で素材を切り替える)、`helpers/static-server.ts` (ポート指定可)、`capture-spike` 4 件、`seek-sample` 4 件、`record-stream` 3 件、`scenario` 2 件 (TC-301-07、TC-303-04) が緑。`ad.spec.ts` は `test.fixme` (P4) |
-| テスト | `pnpm test` 359 件成功・38 件 todo (P3b〜P6 のケースと、T-307〜T-309 の 31 件)、`pnpm test:web` 13 件成功 (5 件は P4 の `fixme`。TC-303-04 だけで約 2.5 分、全部で約 4 分) |
+| 音声の整列 (T-310) | `alignWaveform` (`src/analyze/align.ts`)、`audio.waveform`、`audio.align` / `compare --align`、`residualDbMax` (golden −30 / master −20、校正の下限 −20)。TC-310-01〜17 が緑。**`doing`** (最後の [非テスト] の条件が未了。下の「現在の問題点」) |
+| テスト | `pnpm test` 380 件成功・38 件 todo (P3b〜P6 のケースと、T-307〜T-309 の 31 件)、`pnpm test:web` 13 件成功 (5 件は P4 の `fixme`。TC-303-04 だけで約 2.5 分、全部で約 4 分) |
 | `fixtures/` | 6 素材が生成済み (gitignore)。`pnpm fixtures` で作り直せる |
+
+### 現在の問題点と既知の限界 (2026-12-12)
+| 区分 | 内容 | 根拠・扱い |
+|---|---|---|
+| 未了 | **T-310 の最後の条件**: 実ブラウザの録画 10 回以上で、ずれた回の床と校正の下限 (−20 dB) を確かめていない。標本は 5 回で、ずれた回は 1 回だけ | [E23](../03-research/experiments.md)、[Q12](../05-risks/open-questions.md)。終わるまで T-310 は `doing` |
+| 未了 | T-304 (VMAF) が途中。T-307〜T-309 (レポートの比較・文脈・証拠) は未着手 | 3 節の表 |
+| 録画の偽陽性 | record-stream は、校正しても `avSync.skew` の余裕が 0.6 ms。5 回の校正では揺れの幅を取りこぼす | [Q10](../05-risks/open-questions.md)、E21 |
+| 録画の安定性 | 実時間の録画は、ffmpeg 9.1 で `scenario.spec.ts` が 3 回中 1 回しか通らなかった。原因は未切り分け | [Q11](../05-risks/open-questions.md)、E22 |
+| **検知できない差** | (1) **音声だけが短い** (映像は元のまま。`audio.duration` が `format=duration`)、(2) 小領域の変化 (16×16 で SSIM 0.9972)、(3) サンプルの間の 1 フレーム (既定は 1 秒刻み。`--scan` が要る)、(4) 薄い全体変化 (明るさ +2%) | [E24](../03-research/experiments.md)、[Q13](../05-risks/open-questions.md)。判定を変えるので、実測 → 仕様 → 期待値表 → チケットの順 |
+| 整列の限界 | 整数サンプル単位。0.5 サンプルの遅れは −24.6 dB で残る。薄いヒス (−35 dB) は AAC の床 (−36 dB) と区別できない。録画でずれた回は、整列しても −26 dB で止まる (Opus の 20 ms のフレームの区切り) | E23、[ADR-0011](../02-architecture/decisions/0011-waveform-residual-opt-in.md) |
+| 整列の対象外 | `audio.silence` は整列していない (mut_c では `audio.offset` と一緒に落ちる)。映像のフレーム単位の整列は無い | ADR-0011 の「再評価の条件」 |
+| レポート | `audio.waveform` の失敗は、専用の日本語の文が無く、`audio.waveform: waveform differs` と出る (`src/report/summary.ts` の `default`)。判定には影響しない | 必要なら T-307 で足す |
+| 運用 | `audio.align` は既定でオフ。閾値を録画 5 回で決めたばかりのため | ADR-0011。既定にしてよいかは Q12 の後 |
 
 ## 3. 次に進める順番
 | 順 | チケット | 内容 | 先に分かっておくこと |
 |---|---|---|---|
 | 0 | (確認) | **実ブラウザの再確認** (`pnpm test:report -- --web`)。`scenario.spec.ts` が通る割合 (9.1 では 3 回中 1 回成功、E22)。[Q10](../05-risks/open-questions.md)・[Q11](../05-risks/open-questions.md) の扱い | 下の「決めてから着手すること」。通らなければ ffmpeg 9.1 の webm 抽出を疑う (E22) |
 | 1a | [T-307](tickets/T-307-report-compare-view.md) → [T-308](tickets/T-308-report-run-context.md) → [T-309](tickets/T-309-report-timeline-evidence.md) | レポートの比較の見せ方 (使用率・マトリクス・履歴)、run の文脈、時間軸と波形 | 設計は済み: [report-design.md](../02-architecture/report-design.md)・[ADR-0010](../02-architecture/decisions/0010-report-display-only.md)・[見た目のモック](../03-research/prototypes/report-mock/overview.html) (一覧・run・失敗以外の 3 枚。読み手の課題は report-design.md 2a)。**判定は変えない。JS は使わない**。T-307 は追加データ不要で、すぐ着手できる。T-309 は任意 |
+| 1c | [T-310](tickets/T-310-audio-waveform-align.md) | 開始位置を揃えた波形の残差 (`audio.waveform`、`--align`) | **実装とテストは済み (TC-310-01〜17 が緑)。残りは最後の [非テスト] の条件だけ**: 実ブラウザの録画を 10 回以上測り、ずれた回の床 (E23 は 5 回で −26 dB) と校正の下限 (−20 dB) を確かめる ([Q12](../05-risks/open-questions.md))。ずれの判定 (`audio.offset`・`avSync.skew`) は変えていない ([ADR-0011](../02-architecture/decisions/0011-waveform-residual-opt-in.md)) |
 | 1b | [T-304](tickets/T-304-vmaf.md) | VMAF (P3b) | `ffmpeg-full` は導入済み (`/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg`、keg-only)。`detectVmaf` / `vmafScore` は `src/analyze/vmaf.ts` にあり、TC-304-01・02 を実テストにして、`compare` の `metrics.video.vmaf` に入れる |
 | 2 | [T-401](tickets/T-401-ima-page.md)・[T-402](tickets/T-402-ad-metrics.md) | P4: IMA サンプルタグの自前ページ、広告の指標 | P2 が済んでいるので進められる。T-402 で `master` プロファイル × record-stream が要るなら、[Q8 の残り](../05-risks/open-questions.md) (ADR-0009 の再評価条件) を再開する。T-403 は Q1 待ち |
 | 3 | P5・P6 | 任意と CI | P1 の `compare` が動くので着手できる |

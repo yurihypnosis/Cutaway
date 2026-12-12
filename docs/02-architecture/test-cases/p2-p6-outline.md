@@ -283,6 +283,48 @@ Given / When / Then (1 は `fixtures/master.mp4` の音声など合成素材。2
 - TC-309-07: Given 立ち上がりが 0.600 s の基準と 0.701 s の対象の合成音声 (無音のあとに 180 Hz のサイン波)、全区間が無音の音声。When `waveform.json` を作り、`renderReport` を呼ぶ。Then `onsetZoom` の窓が 0.400〜0.901 s。`#onset-zoom-svg` に `data-window-start="0.400"`・`data-window-end="0.901"`、`data-series="baseline"` と `data-series="target"` が 1 本ずつ、`data-offset-ms` が 96〜106。無音のときは `#onset-zoom-svg` がない。
 - TC-309-08: Given 失敗 (t=5) とぎりぎり (t=2) がある run と、全て合格の run。When `renderReport` を呼ぶ。Then 前者に `#frame-t2`・`#frame-t5` があり、時間軸の黄・赤の帯のリンクと、「問題のある秒」のリンクが、同じ `href` (`#frame-t2`・`#frame-t5`) を指す。後者に `id^="frame-t"` はない。
 
+## T-310 audio-waveform-align
+
+- チケット: [T-310](../../04-roadmap/tickets/T-310-audio-waveform-align.md) / 要件: FR-19 / 仕様: [analysis-spec 3.5](../analysis-spec.md) / 実測: [E23](../../03-research/experiments.md)
+
+### `tests/unit/waveform.test.ts`
+
+| ID | 種別 | 検証観点 | 条件 |
+|---|---|---|---|
+| TC-310-01 | 正常 | master vs master: ラグ 0、残差 −100 dB 以下 (完全一致。下限の −120) | AC |
+| TC-310-02 | 正常 | master を PCM (f32) で 37 ms 遅らせた素材 (テスト内で作る): ラグ 37 ms を ±0.1 で復元し、残差 −100 dB 以下 | AC |
+| TC-310-03 | 回帰 | master vs clean (AAC 再エンコード、フレームの位置が同じ): ラグ 0、残差 −55〜−40 dB (実測 −49.1) | AC |
+| TC-310-04 | 回帰 | master vs mut_b (+6 dB): ラグ 0、残差 −55〜−40 dB (実測 −45.9。音量に依存しない) | AC |
+| TC-310-05 | 回帰 | master vs mut_c (+80 ms、AAC): ラグ +80 ms を ±0.1 で復元し、残差 −40〜−30 dB (実測 −35.8。フレームの位置がずれた AAC の床) | AC |
+| TC-310-06 | 回帰 | master vs mut_d (24 kbps): 残差が −20 dB より大きい (実測 −13.3) | AC |
+| TC-310-07 | 回帰 | master の 3.0〜3.03 秒を無音にした素材 (テスト内で作る、AAC): 残差 −27〜−20 dB (実測 −23.2) | AC |
+| TC-310-08 | 境界 | master を 0.5 サンプル遅らせた素材 (テスト内で作る): ラグ 0、残差 −30〜−20 dB (実測 −24.6。整数サンプル整列の限界) | AC |
+| TC-310-09 | 異常 | 片方が無音: `silent: true`。`audioChecks` は `audio.waveform` を理由 `silent-input` で失敗にする | AC |
+| TC-310-10 | 境界 | 長さが違う (対象が 5 秒): 重なる区間 (5 秒) だけで測る。`overlapSec` が 4.9〜5.1、残差 −55〜−40 dB | AC |
+| TC-310-11 | 正常 | `compare` で `audio.align` が無い (既定) と、チェックは従来の 16 で、`audio.waveform` も `metrics.audio.waveform` も無い | AC |
+| TC-310-12 | 回帰 | `compare` で `audio.align`、master vs mut_c: 17 チェックで `audio.waveform` は `audio.corr` の次。`audio.offset` は落ち、`audio.waveform` は通る。`metrics.audio.waveform.lagMs` が 80 ± 0.1 | AC |
+| TC-310-13 | 回帰 | `compare` で `audio.align`、master vs 30 ms の欠落: `audio.waveform` は落ち (理由 `waveform differs`)、`audio.corr` は通る | AC |
+| TC-310-14 | 正常 | シナリオの `audio.align` は既定 `false`、`true` で `toCompareOptions` に渡る。`thresholds.residualDbMax` を上書きでき、未知のキーはエラー | AC |
+| TC-310-15 | 正常 | `compare --align` (CLI) が `audio.waveform` を含む `result.json` を書く。mut_c で終了コードは 1 (`audio.offset` が落ちる) | AC |
+| TC-310-16 | 境界 | 校正: 最悪の残差が −120 dB でも −26 dB でも `residualDbMax` は −20、最悪が −10 dB なら −4。`master` の既定値への丸めは掛からない | AC |
+| TC-310-17 | 性能 | 10 秒の素材 1 組で、デコード (48 kHz) と整列を含めて 10 秒以内 (実測は約 0.8 秒。CPU の取り合いを見込んだ上限、E9 と同じ) | AC |
+
+Given / When / Then (素材は `fixtures/` と、テスト内で `makeTmpDir()` の下に作るもの。測定の道具は `tests/unit/helpers/` で、テスト側は本体を使って測る)。
+- TC-310-01: Given `fixtures/master.mp4` を基準と対象の両方に。When `decodePcm` で 48 kHz にして `alignWaveform(base, target, 0)` を呼ぶ。Then `lagMs` が 0、`residualDb` が −100 以下、`overlapSec` が 10 ± 0.1、`silent` は付かない。
+- TC-310-02: Given master の音声を `adelay=37:all=1` で遅らせ、`pcm_f32le` の wav にした素材 (AAC を通さない)。When `estimateOffset` (8 kHz) の `offsetMs` を粗いラグにして `alignWaveform` を呼ぶ。Then `lagMs` が 37 ± 0.1、`residualDb` が −100 以下。
+- TC-310-03〜06: Given 基準 = master、対象 = clean / mut_b / mut_c / mut_d。When 粗いラグ (`estimateOffset`) から `alignWaveform` を呼ぶ。Then 上の表の範囲。mut_b は、`residualDb` が clean と ±5 dB 以内。
+- TC-310-07: Given master の 3.0〜3.03 秒を `volume=0:enable='between(t,3,3.03)'` で無音にし、AAC で再エンコードした素材。When 同じく。Then `residualDb` が −27〜−20。同じ素材の 8 kHz の `corr` は 0.99 以上 (corr では見逃す差)。
+- TC-310-08: Given master を `aresample=96000,adelay=1S:all=1,aresample=48000` で 0.5 サンプル遅らせ、`pcm_f32le` にした素材。When 同じく。Then `lagMs` が 0、`residualDb` が −30〜−20。
+- TC-310-09: Given 全区間が無音の PCM (`new Float32Array(480000)`) と master の PCM。When `alignWaveform` を呼び、その結果で `audioChecks` を組む。Then `silent: true`、`residualDb` は 0、`audio.waveform` が `pass: false`、`reason: "silent-input"`。
+- TC-310-10: Given master と、master を `-t 5` で 5 秒に切った素材 (AAC)。When 同じく。Then `overlapSec` が 4.9〜5.1、`residualDb` が −55〜−40。
+- TC-310-11: Given master vs clean。When `compare` を `audio: { enabled: true }` (`align` なし) で呼ぶ。Then `result.checks` が 16、ID に `audio.waveform` がなく、`metrics.audio` に `waveform` がない。
+- TC-310-12: Given master vs mut_c。When `compare` を `audio: { enabled: true, align: true }` で呼ぶ。Then `result.checks` が 17、`audio.corr` の次が `audio.waveform`。`audio.offset` は `pass: false`、`audio.waveform` は `pass: true` (実測 −35.8 dB ≤ −30)、`metrics.audio.waveform.lagMs` が 80 ± 0.1。
+- TC-310-13: Given master vs TC-310-07 の素材。When `align: true` で `compare`。Then `audio.waveform` が `pass: false`・`reason: "waveform differs"`、`audio.corr` が `pass: true`。
+- TC-310-14: Given `defineScenario` に `audio: { align: true }` と、何も書かないもの。When `toCompareOptions` を呼ぶ。Then 前者は `options.audio.align` が `true`、後者は `false`。`thresholds: { residualDbMax: -25 }` は通り、`thresholds: { residualDb: -25 }` はエラー。
+- TC-310-15: Given `pnpm compare` の `main` を、`[master, mut_c, "--align", "--out", <tmp>]` で呼ぶ。When 実行する。Then 終了コード 1。`result.json` に `audio.waveform` がある。`--align` なしでは `audio.waveform` がない。
+- TC-310-16: Given 最悪の残差が −120 dB・−26.1 dB・−10 dB の 3 つの校正結果 (合成)。When 校正の関数を呼ぶ。Then `residualDbMax` が −20・−20・−4。
+- TC-310-17: Given master vs mut_c。When デコード (基準・対象とも 48 kHz) から `alignWaveform` までを測る。Then 10 秒以内。
+
 ## T-401 ima-page
 
 - チケット: [T-401](../../04-roadmap/tickets/T-401-ima-page.md) / 要件: FR-17

@@ -17,6 +17,7 @@ const ThresholdsSchema = z
     offsetMsMax: z.number(),
     corrMin: z.number(),
     avSkewMsMax: z.number(),
+    residualDbMax: z.number(),
   })
   .partial();
 
@@ -59,7 +60,9 @@ const ScenarioSchema = z
     baseline: z.strictObject({ golden: z.string().min(1), master: z.string().optional() }),
     profile: z.enum(["golden", "master"]).default("golden"),
     video: VideoSchema.default(VideoSchema.parse({})),
-    audio: z.strictObject({ enabled: z.boolean().default(true) }).default({ enabled: true }),
+    audio: z
+      .strictObject({ enabled: z.boolean().default(true), align: z.boolean().default(false) })
+      .default({ enabled: true, align: false }),
     marker: z.strictObject({ enabled: z.boolean().default(false) }).default({ enabled: false }),
     thresholds: ThresholdsSchema.default({}),
   })
@@ -130,7 +133,7 @@ export const toCompareOptions = (
     profile: s.profile,
     thresholds: { ...DEFAULT_THRESHOLDS[s.profile], ...calibrated, ...overrides },
     video: { times, masks: s.video.masks, frameScan: s.video.frameScan },
-    audio: { enabled: s.audio.enabled },
+    audio: { enabled: s.audio.enabled, align: s.audio.align },
     marker: { enabled: s.marker.enabled },
   };
 };

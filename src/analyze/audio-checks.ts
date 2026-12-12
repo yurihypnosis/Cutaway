@@ -11,7 +11,7 @@ const maxAbs = (xs: number[]): number => xs.reduce((m, x) => (Math.abs(x) > Math
 /**
  * 測った値から、音声のチェックを組み立てる純関数 (analysis-spec 3・5.1)。ffmpeg は呼ばない。
  * 下限は ≥、上限は ≤ で合格 (閾値ちょうどは合格)。
- * ID と順序: audio.lufsDelta / truePeakDelta / duration / silence / offset / corr。
+ * ID と順序: audio.lufsDelta / truePeakDelta / duration / silence / offset / corr、`target.waveform` があれば最後に audio.waveform (analysis-spec 3.5)。
  */
 export const audioChecks = (
   baseline: AudioMetrics,
@@ -45,7 +45,7 @@ export const audioChecks = (
   const silentInput = target.silent === true;
   const corrPass = !silentInput && target.corr >= t.corrMin;
 
-  return [
+  const checks: Check[] = [
     { id: "audio.lufsDelta", pass: lufsPass, actual: lufsDelta, limit: { max: t.lufsDeltaMax }, ...pick(lufsPass, "loudness changed") },
     { id: "audio.truePeakDelta", pass: peakPass, actual: truePeakDelta, limit: { max: t.truePeakDeltaMax }, ...pick(peakPass, "true peak changed") },
     { id: "audio.duration", pass: durationPass, actual: durationDelta, limit: { max: t.durationTolSec }, ...pick(durationPass, "duration changed") },
@@ -65,4 +65,18 @@ export const audioChecks = (
       ...pick(corrPass, silentInput ? "silent-input" : "waveform differs"),
     },
   ];
+
+  // 整列後の波形の残差 (audio.align のときだけ。残差 (dB) は小さい (負に大きい) ほど一致している)
+  const w = target.waveform;
+  if (w) {
+    const waveformPass = w.silent !== true && round6(w.residualDb) <= t.residualDbMax;
+    checks.push({
+      id: "audio.waveform",
+      pass: waveformPass,
+      actual: round6(w.residualDb),
+      limit: { max: t.residualDbMax },
+      ...pick(waveformPass, w.silent === true ? "silent-input" : "waveform differs"),
+    });
+  }
+  return checks;
 };

@@ -74,6 +74,24 @@ A=(-c:a aac -b:a 128k -ar 48000)
 - (d) は**音量では検知できない** (E2)。「(d) が LUFS で落ちる」と書かない。
 - mut_a は、1 秒刻み (t=3 に当たる) と全フレームスキャン (どの秒でも拾える) の両方で検知できることを確かめる。さらに、サンプルが t=3 を外れる設定 (例: `timestamps: [1, 2, 4]`) では `video.ssim` は通り、`video.scan` だけが落ちることを確かめる。
 
+## 期待値 (`--align` の `audio.waveform`、対象 vs master)
+実測値は [実測ログ](../03-research/experiments.md) E23。`golden` の既定閾値は `residualDbMax` −30 dB。テストは**範囲**で書く。
+
+| 対象 | ラグ | 残差 (dB) | `audio.waveform` | 備考 |
+|---|---|---|---|---|
+| master (同一) | 0 | −100 以下 (下限 −120) | 合格 | 完全一致 |
+| PCM で 37 ms 遅らせた素材 | 37 ± 0.1 ms | −100 以下 | 合格 | 整数サンプルの遅れは消える |
+| clean | 0 | −55〜−40 (実測 −49.1) | 合格 | AAC のフレームの位置が同じ |
+| mut_b (+6 dB) | 0 | −55〜−40 (実測 −45.9) | 合格 | 音量は利得で引く |
+| mut_c (+80 ms) | 80 ± 0.1 ms | −40〜−30 (実測 −35.8) | 合格 (`audio.offset` は落ちる) | フレームの位置がずれた AAC の床 |
+| mut_d (24 kbps) | 0 | −20 より大きい (実測 −13.3) | **落ちる** | |
+| 30 ms の欠落 (AAC) | 0 | −27〜−20 (実測 −23.2) | **落ちる** (`audio.corr` は通る) | corr で見逃す差 |
+| 0.5 サンプル遅れ | 0 | −30〜−20 (実測 −24.6) | 境界 (閾値の近く) | 整数サンプル整列の限界 |
+
+注意:
+- 床は、**フレームの位置が揃うか**で動く。clean は −49 dB、遅れで位置がずれた素材は遅れの量によらず −36 dB (E23)。期待値は clean と mut_c を分けて書く。
+- 薄いヒス (-50 dB 相当、−35.1 dB) は AAC の床と区別できない。期待値表には入れない (検知できない)。
+
 ## テスト一覧
 ケース数と内容は [test-cases/README.md](test-cases/README.md)。P2 以降のテストファイル (`runner` `calibrate` `report` `vmaf` `android` `ci` `targets` の各 `.test.ts` と、`tests/web/` の `.spec.ts`) もカタログに骨子がある。
 
@@ -95,6 +113,7 @@ A=(-c:a aac -b:a 128k -ar 48000)
 | `thresholds.test.ts` | 既定閾値が analysis-spec 5.2 の表と一致する | T-112 |
 | `compare.test.ts` | 全チェックの統合・決定性・NFR-3 の時間 | T-110 |
 | `compare-cli.test.ts` | `pnpm compare` の終了コード (0 / 1 / 2)・`--json` | T-110 |
+| `waveform.test.ts` | 整列後の波形の残差 (`audio.waveform`、`--align`)・校正の下限 | T-310 |
 
 ## 実サイトのテスト
 `tests/web/` に置く。既定の CI では回さず、手動で実行する。T-201 のスパイクでは、まず自前の簡易プレーヤーページ (`tests/web/fixtures/player.html`) で確かめる。

@@ -18,6 +18,7 @@ const KEYS = [
   "offsetMsMax",
   "corrMin",
   "avSkewMsMax",
+  "residualDbMax",
 ] as const;
 const LOWER_BOUNDS = ["ssimMin", "corrMin"];
 
@@ -45,7 +46,7 @@ const walk = (dir: string): string[] =>
   });
 
 describe("T-112 types-thresholds", () => {
-  it("TC-112-01 golden の 8 値が analysis-spec 5.2 の表と一致", () => {
+  it("TC-112-01 golden の 9 値が analysis-spec 5.2 の表と一致", () => {
     const table = specTable().golden;
     for (const k of KEYS) {
       expect(table[k], `表に ${k} がある`).toBeTypeOf("number");
@@ -53,7 +54,7 @@ describe("T-112 types-thresholds", () => {
     }
   });
 
-  it("TC-112-02 master の 8 値が analysis-spec 5.2 の表と一致", () => {
+  it("TC-112-02 master の 9 値が analysis-spec 5.2 の表と一致", () => {
     const table = specTable().master;
     for (const k of KEYS) {
       expect(table[k], `表に ${k} がある`).toBeTypeOf("number");
@@ -70,7 +71,7 @@ describe("T-112 types-thresholds", () => {
     }
   });
 
-  it("TC-112-04 両プロファイルのキーが同じ 8 個", () => {
+  it("TC-112-04 両プロファイルのキーが同じ 9 個", () => {
     expect(Object.keys(DEFAULT_THRESHOLDS).sort()).toEqual(["golden", "master"]);
     expect(Object.keys(DEFAULT_THRESHOLDS.golden).sort()).toEqual([...KEYS].sort());
     expect(Object.keys(DEFAULT_THRESHOLDS.master).sort()).toEqual([...KEYS].sort());
